@@ -1,5 +1,7 @@
 # ตรวจนับยอด 0 และเอกสารใบสั่งซื้อ — 1 ธันวาคม 2569
 
+ผล NO-GO ด้านล่างเป็นบันทึกรอบ implementation เดิม ผลประเมิน release ล่าสุดตามเกณฑ์ Owner อยู่ใน [Final Preflight](RELEASE-PREFLIGHT-2026-12-01.md)
+
 สถานะสำหรับการนำขึ้น Production: **NO-GO — BLOCKERS REMAINING**
 
 พัฒนาครบทั้ง 4 งานใน branch `feat/zero-count-po-exports-20261201` แต่ยังไม่ merge, push, apply migration หรือ deploy ทั้ง Production และ Preview ไม่มีการเขียนข้อมูลทดสอบลง Production
