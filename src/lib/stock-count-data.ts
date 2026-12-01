@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AccessContext } from '@/lib/auth';
 import { canMutateRole, canSuperviseRole } from '@/lib/auth-identity';
-import { roundDeletable, roundEditable, roundState, scopeLabel, type ChecklistLine, type CountProgress, type RoundState } from '@/lib/stock-count';
+import { hasCountVariance, roundDeletable, roundEditable, roundState, scopeLabel, type ChecklistLine, type CountLocation, type FoundCountLot, type CountProgress, type RoundState } from '@/lib/stock-count';
 
 type DbError = { message: string; code?: string };
 type Result<T> = { data: T; error: null } | { data: null; error: DbError };
@@ -33,6 +33,11 @@ export async function readByIds<T>(ids: readonly string[], query: (chunk: string
     rows.push(...(response.data ?? []));
   }
   return { data: rows, error: null };
+}
+
+export function loadCountLocationLinks(client: SupabaseClient) {
+  return readAll<{ location_id: string; warehouse_id: number }>((from, to) => client.rpc('ci_stock_count_locations', {}, { count: 'exact' })
+    .order('location_id').order('warehouse_id').range(from, to));
 }
 
 type CountRow = { id: string; warehouse_id: number; status: string; created_at: string; created_by: string; approved_at: string | null; note: string | null };
@@ -98,10 +103,12 @@ export async function loadRoundSummaries(client: SupabaseClient, access: AccessC
 
 type LineRow = { id: string; count_id: string; warehouse_id: number; lot_id: string; location_id: string; snapshot_quantity: number | string; physical_quantity: number | string | null; counted_at: string | null; needs_recount: boolean };
 type LotRow = { id: string; lot_number: string; expiry_date: string | null; product_id: string };
-type ProductRow = { id: string; product_code: string; display_name: string; base_stock_unit: string };
+type ProductRow = { id: string; product_code: string; display_name: string; base_stock_unit: string; active: boolean; default_location_id: string | null };
 type LocationRow = { id: string; code: string; name: string | null };
+type ProductCheckRow = { id: string; count_id: string; warehouse_id: number; product_id: string; location_scope: string[] | null;
+  snapshot_quantity: number | string; physical_quantity: number | string | null; counted_at: string | null; needs_recount: boolean; found_lots: FoundCountLot[]; snapshot_lots: FoundCountLot[] };
 
-export type RoundDetail = { round: RoundSummary; lines: ChecklistLine[] };
+export type RoundDetail = { round: RoundSummary; lines: ChecklistLine[]; locations: CountLocation[] };
 
 /**
  * Loads a round and all its lines. Location codes are looked up in ci_locations directly: count lines
@@ -128,33 +135,57 @@ export async function loadRoundDetail(client: SupabaseClient, access: AccessCont
     .select('id,count_id,warehouse_id,lot_id,location_id,snapshot_quantity,physical_quantity,counted_at,needs_recount', { count: 'exact' })
     .in('count_id', memberIds).order('id').range(from, to));
   if (lineResult.error) return { data: null, error: lineResult.error };
+  const checkResult = await readAll<ProductCheckRow>((from, to) => client.from('ci_stock_count_product_checks')
+    .select('id,count_id,warehouse_id,product_id,location_scope,snapshot_quantity,physical_quantity,counted_at,needs_recount,found_lots,snapshot_lots', { count: 'exact' })
+    .in('count_id', memberIds).order('id').range(from, to));
+  if (checkResult.error) return { data: null, error: checkResult.error };
   const rows = lineResult.data;
   const lotResult = await readByIds<LotRow>(rows.map(row => row.lot_id), chunk => client.from('ci_stock_lots').select('id,lot_number,expiry_date,product_id').in('id', chunk));
   if (lotResult.error) return { data: null, error: lotResult.error };
   const lots = new Map(lotResult.data.map(row => [row.id, row]));
   const [productResult, locationResult] = await Promise.all([
-    readByIds<ProductRow>(lotResult.data.map(row => row.product_id), chunk => client.from('ci_products').select('id,product_code,display_name,base_stock_unit').in('id', chunk)),
-    readByIds<LocationRow>(rows.map(row => row.location_id), chunk => client.from('ci_locations').select('id,code,name').in('id', chunk)),
+    readByIds<ProductRow>([...lotResult.data.map(row => row.product_id), ...checkResult.data.map(row => row.product_id)], chunk => client.from('ci_products')
+      .select('id,product_code,display_name,base_stock_unit,active,default_location_id').in('id', chunk)),
+    readAll<LocationRow & { active: boolean }>((from, to) => client.from('ci_locations').select('id,code,name,active', { count: 'exact' }).order('id').range(from, to)),
   ]);
   if (productResult.error) return { data: null, error: productResult.error };
   if (locationResult.error) return { data: null, error: locationResult.error };
   const products = new Map(productResult.data.map(row => [row.id, row]));
   const locations = new Map(locationResult.data.map(row => [row.id, row]));
+  const eligible = await loadCountLocationLinks(client);
+  if (eligible.error) return { data: null, error: eligible.error };
+  const eligibility = new Map<string, number[]>();
+  for (const link of eligible.data) {
+    eligibility.set(link.location_id, [...(eligibility.get(link.location_id) ?? []), Number(link.warehouse_id)]);
+  }
   // Every line must resolve to a product, LOT and location; a partial list must never be approved.
   const lines: ChecklistLine[] = [];
   for (const row of rows) {
     const lot = lots.get(row.lot_id); const product = lot ? products.get(lot.product_id) : undefined; const location = locations.get(row.location_id);
     if (!lot || !product || !location) return { data: null, error: { message: 'CI_COUNT_LINES_INCOMPLETE' } };
     lines.push({ id: row.id, countId: row.count_id, warehouseId: Number(row.warehouse_id),
-      productCode: product.product_code, productName: product.display_name, unit: product.base_stock_unit,
+      productCode: product.product_code, productName: product.display_name, unit: product.base_stock_unit, active: product.active,
       lotNumber: lot.lot_number, expiryDate: lot.expiry_date, locationCode: location.code, locationName: location.name ?? '',
       snapshot: Number(row.snapshot_quantity), physical: row.physical_quantity === null ? null : Number(row.physical_quantity),
       counted: row.counted_at !== null, needsRecount: row.needs_recount });
   }
+  for (const row of checkResult.data) {
+    const product = products.get(row.product_id);
+    if (!product) return { data: null, error: { message: 'CI_COUNT_LINES_INCOMPLETE' } };
+    const location = product.default_location_id && eligibility.get(product.default_location_id)?.includes(Number(row.warehouse_id))
+      ? locations.get(product.default_location_id) : undefined;
+    lines.push({ id: row.id, countId: row.count_id, warehouseId: Number(row.warehouse_id),
+      productCode: product.product_code, productName: product.display_name, unit: product.base_stock_unit, active: product.active,
+      lotNumber: '', expiryDate: null, locationCode: location?.code ?? 'ยังไม่กำหนด', locationName: location?.name ?? '',
+      snapshot: Number(row.snapshot_quantity), physical: row.physical_quantity === null ? null : Number(row.physical_quantity),
+      counted: row.counted_at !== null, needsRecount: row.needs_recount,
+      productCheck: { productId: row.product_id, locationScope: row.location_scope, snapshotLots: row.snapshot_lots,
+        foundLots: row.found_lots.map(lot => ({ ...lot, quantity: Number(lot.quantity), location_code: locations.get(lot.location_id)?.code })) } });
+  }
   const progress = new Map(memberIds.map(memberId => {
     const own = lines.filter(line => line.countId === memberId);
     return [memberId, { count_id: memberId, total_lines: own.length, counted_lines: own.filter(line => line.counted).length,
-      variance_lines: own.filter(line => line.counted && line.physical !== line.snapshot).length,
+      variance_lines: own.filter(hasCountVariance).length,
       recount_lines: own.filter(line => line.needsRecount).length }];
   }));
   const first = countRows[0];
@@ -162,5 +193,6 @@ export async function loadRoundDetail(client: SupabaseClient, access: AccessCont
     ? summary('unified', batch.id, batch.created_at, batch.created_by, batch.note, scopeLabel(batch.scope_type, batch.scope as never), memberIds, counts, progress, access)
     : summary('legacy', first.id, first.created_at, first.created_by, first.note,
       `รอบเดิม · ${access.warehouses.find(w => Number(w.id) === Number(first.warehouse_id))?.name ?? ''}`.trim(), memberIds, counts, progress, access);
-  return { data: { round, lines }, error: null };
+  return { data: { round, lines, locations: locationResult.data.filter(l => l.active && eligibility.has(l.id))
+    .map(l => ({ id: l.id, code: l.code, name: l.name ?? '', warehouseIds: eligibility.get(l.id)! })) }, error: null };
 }

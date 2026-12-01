@@ -1,0 +1,11 @@
+
+> chem-immuno-cbh@0.1.0 lint
+> eslint .
+
+
+C:\Claude workspace\CHEM-IMMUNO-QMS\src\app\(app)\page.tsx
+  5:22  warning  'formatDateTime' is defined but never used      @typescript-eslint/no-unused-vars
+  6:10  warning  'label' is defined but never used               @typescript-eslint/no-unused-vars
+  6:17  warning  'movementKindLabels' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 3 problems (0 errors, 3 warnings)

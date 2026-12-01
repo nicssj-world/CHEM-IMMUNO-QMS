@@ -1,0 +1,86 @@
+
+> chem-immuno-cbh@0.1.0 build
+> next build
+
+▲ Next.js 16.3.6 (Turbopack)
+✓ Running next.config.ts took 105ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 10.8s
+  Running TypeScript ...
+  Finished TypeScript in 12.6s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/4) ...
+  Generating static pages using 7 workers (1/4)
+  Generating static pages using 7 workers (2/4)
+  Generating static pages using 7 workers (3/4)
+✓ Generating static pages using 7 workers (4/4) in 282ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /account
+├ ƒ /adjust
+├ ƒ /admin/users
+├ ƒ /api/purchase-orders/[id]/excel
+├ ƒ /api/vendors/[id]/evaluations/[revisionId]/pdf
+├ ƒ /api/vendors/[id]/unified-evaluations/[revisionId]/pdf
+├ ƒ /attachments/[id]
+├ ƒ /attachments/issue/[id]
+├ ƒ /attention
+├ ƒ /audit
+├ ƒ /counts
+├ ƒ /counts/[id]
+├ ƒ /dispose
+├ ƒ /import
+├ ƒ /import/incremental
+├ ƒ /invoices
+├ ƒ /invoices/[id]
+├ ƒ /issue
+├ ƒ /issue/groups/[id]
+├ ƒ /locations
+├ ƒ /locations/[id]
+├ ƒ /locations/[id]/edit
+├ ƒ /locations/new
+├ ƒ /locations/qr
+├ ƒ /login
+├ ○ /manifest.webmanifest
+├ ƒ /more
+├ ƒ /morning-talk
+├ ƒ /morning-talk/[id]
+├ ƒ /morning-talk/[id]/edit
+├ ƒ /morning-talk/actions
+├ ƒ /morning-talk/history
+├ ƒ /morning-talk/new
+├ ƒ /movements
+├ ƒ /products
+├ ƒ /products/[id]
+├ ƒ /products/new
+├ ƒ /purchase-orders
+├ ƒ /purchase-orders/[id]
+├ ƒ /purchase-orders/history
+├ ƒ /purchase-orders/templates
+├ ƒ /purchase-orders/templates/[id]
+├ ƒ /q/[token]
+├ ƒ /receive
+├ ƒ /reorder
+├ ƒ /reports/monthly
+├ ƒ /reports/morning-talk
+├ ƒ /scan
+├ ƒ /scan/review
+├ ƒ /stock
+├ ƒ /transfer
+├ ƒ /vendors
+├ ƒ /vendors/[id]
+├ ƒ /vendors/[id]/edit
+├ ƒ /vendors/[id]/evaluations/[revisionId]
+├ ƒ /vendors/[id]/unified-evaluations/[revisionId]
+├ ƒ /vendors/evaluation-policy
+└ ƒ /vendors/new
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

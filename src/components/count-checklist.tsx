@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeft, Check, ClipboardCheck, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { SearchInput } from './search-input';
 import { ConfirmDialog } from './confirm-dialog';
-import { deleteCountRounds, finalizeCountRound, setCountLineState } from '@/app/actions/stock-counts';
-import { formatQuantity, groupByLocation, inTab, matchesCountQuery, parseCountQuantity, roundStateLabels, stepQuantity, summarize, variance, varianceText, type ChecklistLine, type CountTab, type RoundState } from '@/lib/stock-count';
+import { deleteCountRounds, finalizeCountRound, setCountLineState, setCountProductCheck } from '@/app/actions/stock-counts';
+import { formatQuantity, groupByLocation, hasCountVariance, inTab, matchesCountQuery, parseCountQuantity, roundStateLabels, stepQuantity, summarize, variance, varianceText, type ChecklistLine, type CountLocation, type FoundCountLot, type CountTab, type RoundState } from '@/lib/stock-count';
+import { CountFoundLots, type FoundLotDraft } from './count-found-lots';
 import { unitLabel } from '@/lib/units';
 
 export type ChecklistRound = {
@@ -21,7 +22,7 @@ const tabs: { key: CountTab; label: string }[] = [
 const fmt = (n: number) => n.toLocaleString('th-TH', { maximumFractionDigits: 3 });
 const dateText = (value: string | null) => { if (!value) return ''; const [y, m, d] = value.split('-'); return `${d}/${m}/${y}`; };
 
-export function CountChecklist({ round, initialLines, initialNotice = '' }: { round: ChecklistRound; initialLines: ChecklistLine[]; initialNotice?: string }) {
+export function CountChecklist({ round, initialLines, initialNotice = '', locations = [] }: { round: ChecklistRound; initialLines: ChecklistLine[]; initialNotice?: string; locations?: CountLocation[] }) {
   const router = useRouter();
   // Local state is the source of truth while counting. The page remounts this component (key)
   // only when the round itself changes state, so a re-sent older server payload never rolls back saves.
@@ -31,6 +32,7 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
   const [query, setQuery] = useState('');
   // Typed numbers live only until they are saved; they survive refreshes of the list itself.
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [lotDrafts, setLotDrafts] = useState<Record<string, FoundLotDraft[]>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const busy = useRef(new Set<string>());
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -52,28 +54,48 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
   const counts = { pending: stats.pending, counted: stats.counted, all: stats.total };
   const visible = useMemo(() => lines.filter(line => inTab(line, tab) && matchesCountQuery(line, query)), [lines, tab, query]);
   const groups = useMemo(() => groupByLocation(visible), [visible]);
-  const varianceLines = useMemo(() => lines.filter(line => line.counted && (variance(line.physical, line.snapshot) ?? 0) !== 0), [lines]);
+  const varianceLines = useMemo(() => lines.filter(hasCountVariance), [lines]);
 
   const draftOf = (line: ChecklistLine) => drafts[line.id] ?? formatQuantity(line.physical ?? line.snapshot);
   const setDraft = (id: string, value: string) => { setDrafts(old => ({ ...old, [id]: value })); setErrors(old => ({ ...old, [id]: '' })); };
+  const lotsOf = (line: ChecklistLine): FoundLotDraft[] => lotDrafts[line.id] ?? (line.productCheck?.foundLots.length
+    ? line.productCheck.foundLots.map(lot => ({ ...lot, quantity: formatQuantity(lot.quantity) }))
+    : [{ lot_number: '', expiry_date: '', location_id: locations.find(l => l.code === line.locationCode)?.id ?? '', quantity: draftOf(line) }]);
 
   async function save(line: ChecklistLine, counted: boolean) {
     if (!writable || busy.current.has(line.id)) return; // one request per line at a time
     const raw = draftOf(line);
+    const foundLots: FoundCountLot[] = [];
     if (counted) {
       const parsed = parseCountQuantity(raw);
       if (!parsed.ok) { setErrors(old => ({ ...old, [line.id]: parsed.message })); return; }
+      if (line.productCheck && parsed.value > 0) {
+        for (const lot of lotsOf(line)) {
+          const qty = parseCountQuantity(lot.quantity);
+          if (!lot.lot_number.trim() || !lot.expiry_date || !lot.location_id || !qty.ok || qty.value <= 0) {
+            setErrors(old => ({ ...old, [line.id]: 'กรอก LOT วันหมดอายุ ตำแหน่ง และจำนวนที่พบให้ครบ' })); return;
+          }
+          foundLots.push({ ...lot, lot_number: lot.lot_number.trim(), quantity: qty.value, location_code: locations.find(l => l.id === lot.location_id)?.code });
+        }
+        if (Math.round(foundLots.reduce((sum, lot) => sum + lot.quantity, 0) * 1000) !== Math.round(parsed.value * 1000)) {
+          setErrors(old => ({ ...old, [line.id]: 'จำนวนแต่ละ LOT รวมไม่เท่ากับยอดตรวจนับจริง' })); return;
+        }
+      }
     }
     busy.current.add(line.id);
     setPending(old => ({ ...old, [line.id]: true }));
     setErrors(old => ({ ...old, [line.id]: '' }));
     try {
-      const result = await setCountLineState(round.id, line.countId, line.id, counted, counted ? raw : null);
+      const result = line.productCheck
+        ? await setCountProductCheck(round.id, line.countId, line.id, counted, counted ? raw : null, foundLots)
+        : await setCountLineState(round.id, line.countId, line.id, counted, counted ? raw : null);
       if (!result.ok) { setErrors(old => ({ ...old, [line.id]: result.message })); return; }
-      setLines(old => old.map(item => item.id === line.id ? { ...item, counted: result.counted, physical: result.physical, needsRecount: result.counted ? false : item.needsRecount } : item));
+      setLines(old => old.map(item => item.id === line.id ? { ...item, counted: result.counted, physical: result.physical, needsRecount: result.counted ? false : item.needsRecount,
+        productCheck: item.productCheck ? { ...item.productCheck, foundLots: counted ? foundLots : item.productCheck.foundLots } : undefined } : item));
       if (result.counted) {
         setDrafts(old => { const next = { ...old }; delete next[line.id]; return next; });
-        setToast({ id: line.id, text: `ตรวจแล้ว: ${line.productCode} · LOT ${line.lotNumber} · ${fmt(result.physical ?? 0)} ${unitLabel(line.unit)}` });
+        setLotDrafts(old => { const next = { ...old }; delete next[line.id]; return next; });
+        setToast({ id: line.id, text: `ตรวจแล้ว: ${line.productCode}${line.lotNumber ? ` · LOT ${line.lotNumber}` : ''} · ${fmt(result.physical ?? 0)} ${unitLabel(line.unit)}` });
       } else {
         setDrafts(old => ({ ...old, [line.id]: formatQuantity(line.physical ?? line.snapshot) }));
         setToast(null);
@@ -96,7 +118,7 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
       // The URL carries the outcome, and the fresh page brings the new snapshot / state.
       const query = result.status === 'recount' ? `result=recount&n=${result.recount}`
         : `result=${result.already ? 'already' : 'approved'}&n=${result.adjusted}${result.partial ? '&partial=1' : ''}`;
-      router.replace(`/counts/${round.id}?${query}`);
+      router.replace(`/counts/${round.id}?${query}&revision=${crypto.randomUUID()}`);
     } catch {
       setFinishError('เชื่อมต่อไม่สำเร็จ · ยังไม่ทราบผล กรุณาโหลดหน้าใหม่เพื่อตรวจสถานะก่อนกดอีกครั้ง');
     } finally { setFinishing(false); }
@@ -159,6 +181,7 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
           const raw = draftOf(line);
           const parsed = parseCountQuantity(raw);
           const diff = line.counted ? variance(line.physical, line.snapshot) : parsed.ok ? variance(parsed.value, line.snapshot) : null;
+          const allocationChanged = line.counted && diff === 0 && hasCountVariance(line);
           const working = Boolean(pending[line.id]);
           const unit = unitLabel(line.unit);
           return <article key={line.id} className={'rounded-2xl border p-3 sm:p-4 grid gap-3 ' + (line.counted ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-line')}>
@@ -167,7 +190,8 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
               <div className="min-w-0 flex-1">
                 <p className="text-xs muted tabular-nums">{line.productCode}</p>
                 <p className={'font-semibold leading-snug break-words ' + (line.counted ? 'line-through decoration-slate-400 text-slate-600' : '')}>{line.productName}</p>
-                <p className="text-sm text-slate-700 mt-0.5">LOT {line.lotNumber}{line.expiryDate ? <span className="muted"> · EXP {dateText(line.expiryDate)}</span> : null}</p>
+                {line.lotNumber && <p className="text-sm text-slate-700 mt-0.5">LOT {line.lotNumber}{line.expiryDate ? <span className="muted"> · EXP {dateText(line.expiryDate)}</span> : null}</p>}
+                {line.active === false && <p className="text-sm text-amber-900 mt-1">น้ำยาปิดใช้งาน · ตรวจสอบยอดคงเหลือ</p>}
                 {line.needsRecount && !line.counted && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-xs"><AlertTriangle size={13} aria-hidden /> ยอดในระบบเปลี่ยน · ตรวจใหม่</p>}
               </div>
               {line.counted && <span className="sr-only">ตรวจแล้ว</span>}
@@ -197,9 +221,18 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
               </div>}
             </div>
 
+            {line.productCheck && !line.counted && writable && parsed.ok && parsed.value > 0 && <CountFoundLots id={line.id} lots={lotsOf(line)}
+              locations={locations.filter(l => (!l.warehouseIds || l.warehouseIds.includes(line.warehouseId)) && (!line.productCheck!.locationScope || line.productCheck!.locationScope.includes(l.id)))} disabled={working}
+              onChange={lots => { setLotDrafts(old => ({ ...old, [line.id]: lots })); setErrors(old => ({ ...old, [line.id]: '' })); }} />}
+            {line.productCheck && line.counted && line.productCheck.foundLots.length > 0 && <dl className="text-sm grid gap-1">
+              {line.productCheck.foundLots.map((lot, index) => <div key={index} className="flex flex-wrap justify-between gap-1 border-t border-line pt-2">
+                <dt>LOT {lot.lot_number} · EXP {dateText(lot.expiry_date)}<span className="block muted">ตำแหน่ง {lot.location_code ?? locations.find(l => l.id === lot.location_id)?.code ?? lot.location_id}</span></dt><dd>{fmt(lot.quantity)} {unit}</dd>
+              </div>)}
+            </dl>}
+
             <div className="flex items-center justify-between gap-3">
-              <p className={'text-sm ' + (diff === null ? 'muted' : diff === 0 ? 'text-emerald-800' : 'text-amber-800 font-semibold')} aria-live="polite">
-                {diff === null ? (parsed.ok ? '' : 'กรอกจำนวนให้ถูกต้อง') : varianceText(diff)}
+              <p className={'text-sm ' + (diff === null ? 'muted' : diff === 0 && !allocationChanged ? 'text-emerald-800' : 'text-amber-800 font-semibold')} aria-live="polite">
+                {allocationChanged ? 'LOT หรือตำแหน่งต่างจากระบบ' : diff === null ? (parsed.ok ? '' : 'กรอกจำนวนให้ถูกต้อง') : varianceText(diff)}
               </p>
               {writable && (line.counted
                 ? <button type="button" className="button secondary min-h-11 px-4" disabled={working} aria-busy={working} onClick={() => void save(line, false)}>
@@ -244,7 +277,7 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
       onConfirm={() => { if (!round.canFinalize) { setSummaryOpen(false); return; } if (stats.counted === 0) { setFinishError('ยังไม่มีรายการที่ตรวจแล้ว · ตรวจอย่างน้อย 1 รายการก่อนจบรอบ'); return; } void finish(); }}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
         {([['รายการทั้งหมด', stats.total], ['ตรวจแล้ว', stats.counted], ['ยังไม่ได้ตรวจ', stats.pending], ['ยอดตรงกับระบบ', stats.match],
-          ['ยอดเกิน', stats.over], ['ยอดขาด', stats.short], ['รายการที่จะปรับยอด', stats.adjust]] as const).map(([label, value]) =>
+          ['ยอดเกิน', stats.over], ['ยอดขาด', stats.short], ...(stats.allocation ? [['LOT / ตำแหน่งต่างจากระบบ', stats.allocation] as const] : []), ['รายการที่จะปรับยอด', stats.adjust]] as const).map(([label, value]) =>
           <div key={label} className="flex justify-between gap-2 border-b border-line py-1"><dt className="muted">{label}</dt><dd className="tabular-nums font-semibold">{fmt(value)}</dd></div>)}
       </dl>
       {stats.pending > 0 && stats.counted > 0 && <p className="notice !py-2">ระบบจะปรับยอดเฉพาะรายการที่ตรวจแล้ว ส่วนรายการที่ยังไม่ได้ตรวจจะคงยอดเดิม</p>}
@@ -252,7 +285,7 @@ export function CountChecklist({ round, initialLines, initialNotice = '' }: { ro
         <p className="font-semibold">รายการที่มีส่วนต่าง</p>
         {varianceLines.map(line => <p key={line.id} className="flex justify-between gap-3 border-b border-line py-1">
           <span className="min-w-0">{line.productCode} · LOT {line.lotNumber}<span className="muted block text-xs">ตำแหน่ง {line.locationCode} · ในระบบ {fmt(line.snapshot)} → นับได้ {fmt(line.physical ?? 0)}</span></span>
-          <span className="tabular-nums font-semibold shrink-0">{varianceText(variance(line.physical, line.snapshot))}</span></p>)}
+          <span className="tabular-nums font-semibold shrink-0">{line.physical === line.snapshot ? 'LOT / ตำแหน่งต่างกัน' : varianceText(variance(line.physical, line.snapshot))}</span></p>)}
       </div>}
       {!round.canFinalize && <p className="muted">ผลตรวจบันทึกไว้แล้ว · หัวหน้างานหรือผู้ดูแลระบบเป็นผู้จบรอบและปรับยอด</p>}
     </ConfirmDialog>

@@ -61,7 +61,10 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
     if (problems.size) { setMessage({ kind: 'error', text: 'ยอดสั่งซื้อบางรายการยังไม่ถูกต้อง · ตรวจรายการที่มีกรอบสีแดง' }); setConfirmOpen(false); return; }
     setPending(confirm ? 'confirm' : 'draft'); setDialogError('');
     try {
-      const result = await savePurchaseOrder({ id, clientKey: clientKey.current, templateId, confirm, lines: lines.map(line => ({ productId: line.productId, quantity: line.quantity })) });
+      const result = await savePurchaseOrder({
+        id, clientKey: clientKey.current, templateId, confirm, useSavedSignature: confirm,
+        lines: lines.map(line => ({ productId: line.productId, quantity: line.quantity })),
+      });
       if (!result.ok) { if (confirm) setDialogError(result.message); else setMessage({ kind: 'error', text: result.message }); return; }
       setDirty(false);
       if (confirm) { router.push(`/purchase-orders/${result.id}?created=1`); return; }
@@ -209,6 +212,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
       onClose={() => setConfirmOpen(false)} onConfirm={() => void save(true)}>
       <p>สั่งซื้อ <strong>{ordered}</strong> รายการ ตามยอดที่กรอกไว้ ระบบจะรันเลขที่ใบสั่งซื้อและบันทึกยอดเบิก 30 วัน ยอดคงเหลือ และ ROP ณ เวลานี้</p>
       {lines.length > ordered && <p className="notice !py-2">รายการที่ยอดสั่งซื้อเป็น 0 ({lines.length - ordered} รายการ) จะเก็บไว้ในใบสั่งซื้อ แต่ไม่แสดงในเอกสารที่พิมพ์</p>}
+      <p>หากคุณบันทึกลายเซ็นไว้ในบัญชี ระบบจะใช้ลายเซ็นนั้นประกอบใบสั่งซื้อฉบับนี้</p>
       <p className="muted">ใบสั่งซื้อไม่เปลี่ยนยอดคงคลัง · ยอดเพิ่มเมื่อรับน้ำยาเข้าตามปกติ</p>
     </ConfirmDialog>
 

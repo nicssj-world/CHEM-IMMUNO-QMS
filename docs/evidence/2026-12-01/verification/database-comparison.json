@@ -1,0 +1,33 @@
+{
+  "base": "ce8737f69763ba7f7143bf64bb68ffe1b6c89b9e",
+  "baseline": [
+    "ℹ tests 147",
+    "ℹ pass 124",
+    "ℹ fail 23"
+  ],
+  "candidate": [
+    "ℹ tests 160",
+    "ℹ pass 137",
+    "ℹ fail 23"
+  ],
+  "new_failure_names": [],
+  "removed_failure_names": [],
+  "baseline_failure_names": [
+    "✖ 90-day net issue counts consumption purposes and nets reversals, excluding Waste",
+    "✖ FEFO override, transfer, adjustment permission, one-time reversal",
+    "✖ Phase 1 Location Master: hierarchy, ranges, monitor resolution, QR, audit and security boundaries",
+    "✖ Phase 1 config is unscheduled and inherited shelf cannot be recorded",
+    "✖ Product -> Default Location: optional, same-warehouse, active-only assignment, deactivation guard, ledger untouched",
+    "✖ excursion completion: one atomic step, Staff-authorized, legacy acknowledged evidence preserved",
+    "✖ finalize refuses an unapproved policy and a warehouse with no data to score",
+    "✖ manual ROP, missing automatic history and usable stock exclude expiry",
+    "✖ privileged RPC implementations stay private behind contract-preserving invoker wrappers",
+    "✖ range boundaries, idempotency, excursion and RLS",
+    "✖ reversing a confirmed receipt restores invoice receiving capacity and issue purpose is mandatory",
+    "✖ schedule version preserves ranges, correction chain and pause",
+    "✖ security catalog: definers stay private with fixed search_path, wrappers are invoker-only, helpers are not callable, RLS is on",
+    "✖ security catalog: definers stay private with fixed search_path, wrappers are invoker-only, helpers are not callable, RLS is on",
+    "✖ two connections serialize identical requests and out-of-range excursion creation",
+    "✖ two interleaved sessions cannot over-issue the same balance"
+  ]
+}

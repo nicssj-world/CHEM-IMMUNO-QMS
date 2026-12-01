@@ -10,7 +10,7 @@ import { createCountRound } from '@/app/actions/stock-counts';
 import { normalizeSearch, scopeLineCount, type CountScopeType, type ScopeBalance } from '@/lib/stock-count';
 
 export type CreateLocation = { id: string; code: string; name: string; parent_location_id: string | null };
-export type CreateProduct = { id: string; product_code: string; display_name: string; warehouse_id: number };
+export type CreateProduct = { id: string; product_code: string; display_name: string; warehouse_id: number; active: boolean; default_location_id: string | null };
 export type OpenRound = { id: string; createdAtText: string; scopeLabel: string; counted: number; total: number };
 
 const scopes: { key: CountScopeType; label: string; hint: string }[] = [
@@ -37,9 +37,9 @@ export function CountCreateForm({ balances, locations, products, groups, openRou
   const [error, setError] = useState('');
   const [askOpen, setAskOpen] = useState(false);
 
-  const usedLocations = useMemo(() => new Set(balances.map(b => b.location_id)), [balances]);
+  const usedLocations = useMemo(() => new Set([...balances.map(b => b.location_id), ...products.filter(p => p.active && p.default_location_id).map(p => p.default_location_id!)]), [balances, products]);
   const locationOptions = useMemo(() => locations.filter(l => usedLocations.has(l.id) || locations.some(c => c.parent_location_id === l.id && usedLocations.has(c.id))), [locations, usedLocations]);
-  const lineCount = scopeLineCount(balances, { type: scope, warehouseId, locationIds, productIds }, locations);
+  const lineCount = scopeLineCount(balances, { type: scope, warehouseId, locationIds, productIds }, locations, products);
   const needle = normalizeSearch(search);
   const filteredLocations = locationOptions.filter(l => !needle || normalizeSearch(`${l.code} ${l.name}`).includes(needle));
   const filteredProducts = products.filter(p => !needle || needle.split(' ').every(part => normalizeSearch(`${p.product_code} ${p.display_name}`).includes(part))).slice(0, 200);
@@ -94,12 +94,12 @@ export function CountCreateForm({ balances, locations, products, groups, openRou
     <label className="field">หมายเหตุ (ไม่บังคับ)<input className="input" value={note} maxLength={1000} onChange={event => setNote(event.target.value)} placeholder="เช่น ตรวจนับประจำเดือน" /></label>
 
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-      <p className="text-sm" aria-live="polite">จะตรวจนับ <strong className="tabular-nums text-base">{lineCount.toLocaleString('th-TH')}</strong> รายการ <span className="muted">(แยกตาม LOT และตำแหน่ง)</span></p>
+      <p className="text-sm" aria-live="polite">จะตรวจนับ <strong className="tabular-nums text-base">{lineCount.toLocaleString('th-TH')}</strong> รายการ <span className="muted">(รวมรายการยอดคงเหลือ 0)</span></p>
       <button type="button" className="button min-h-12" disabled={pending || lineCount === 0} aria-busy={pending} onClick={() => void submit(false)}>
         {pending ? <><span className="spinner" aria-hidden /><span role="status">กำลังสร้างรอบ…</span></> : <><ClipboardPlus size={18} aria-hidden /> สร้างรอบตรวจนับ</>}
       </button>
     </div>
-    {lineCount === 0 && <p className="muted text-sm">ไม่มีน้ำยาคงเหลือในขอบเขตที่เลือก</p>}
+    {lineCount === 0 && <p className="muted text-sm">ไม่มีรายการน้ำยาในขอบเขตที่เลือก</p>}
     {error && <p className="error" role="alert">{error}</p>}
 
     <ConfirmDialog open={askOpen} title="มีรอบตรวจนับที่ยังไม่เสร็จ" confirmLabel="สร้างรอบใหม่" pendingLabel="กำลังสร้างรอบ…" cancelLabel="ยกเลิก"

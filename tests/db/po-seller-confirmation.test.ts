@@ -11,7 +11,10 @@ const rootUrl = new URL(root);
 if (!['localhost','127.0.0.1','::1'].includes(rootUrl.hostname) || rootUrl.pathname !== '/postgres') throw new Error('Only loopback /postgres is allowed');
 const dbName = `ci_po_seller_${process.pid}_${Math.floor(Math.random()*100000)}`;
 const dbUrl = new URL(rootUrl); dbUrl.pathname = '/' + dbName;
-const admin = randomUUID(), seller = randomUUID(), seller2 = randomUUID(), cheOnly = randomUUID(), denied = randomUUID();
+const admin = randomUUID(), seller = randomUUID(), seller2 = randomUUID(), cheOnly = randomUUID(), denied = randomUUID(), outsider = randomUUID();
+const signatureA = 'data:image/png;base64,iVBORw0KGgo=';
+const signatureB = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+const snapshotMigration = '20261201110000_ci_po_signature_snapshot.sql';
 async function connect(url = dbUrl.toString()) {
   const c = new Client({ connectionString: url }); await c.connect(); return c;
 }
@@ -35,7 +38,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const c = await connect();
     try {
       await c.query(await readFile('tests/db/bootstrap.sql','utf8'));
-      for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql')).sort())
+      for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql') && n !== snapshotMigration).sort())
         await c.query(await readFile(path.join('supabase/migrations',name),'utf8'));
       for (const [id,ephis,display,role,warehouses] of [
         [admin,'admin','Admin','admin',[1,2]],
@@ -43,6 +46,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
         [seller2,'seller2','Seller Two','viewer',[1,2]],
         [cheOnly,'cheonly','CHE Viewer','viewer',[1]],
         [denied,'denied','Denied','viewer',[1,2]],
+        [outsider,'outsider','Outsider','viewer',[2]],
       ] as const) {
         await c.query('insert into auth.users(id) values($1)',[id]);
         await c.query('insert into ci_user_profiles(user_id,ephis_id,display_name,active) values($1,$2,$3,true)',[id,ephis,display]);
@@ -55,7 +59,65 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const createProduct = (wh:number,name:string) => rpc<string>(admin,'select ci_create_product($1::jsonb) result',[JSON.stringify({warehouse_id:wh,product_type:'reagent',source_name:name,current_ref:'REF-'+name,manufacturer_barcode:'BC-'+name})]);
     const che = await createProduct(1,'CHE'), imm = await createProduct(2,'IMM');
     const createOrder = (done:boolean,ids:string[]) => rpc<{id:string}>(admin,'select ci_save_purchase_order($1::jsonb) result',[JSON.stringify({client_key:randomUUID(),confirm:done,lines:ids.map(id=>({product_id:id,order_quantity:1}))})]);
+    const legacy = await createOrder(true,[che]);
+    const preUpgradeDraft = await createOrder(false,[che]);
+    const migration = await connect();
+    try { await migration.query(await readFile(path.join('supabase/migrations', snapshotMigration), 'utf8')); } finally { await migration.end(); }
+    const snapshot = (user:string,id:string) => actor(user,c=>c.query(
+      'select signer_name_snapshot, signature_png_snapshot, confirmed_by, confirmed_at from ci_purchase_orders where id=$1',[id]));
+    assert.equal((await snapshot(admin,legacy.id)).rows[0].signature_png_snapshot,null);
+    assert.equal((await snapshot(admin,legacy.id)).rows[0].signer_name_snapshot,null);
+    assert.equal((await snapshot(outsider,legacy.id)).rowCount,0);
+    const saveSignature = (user:string,png:string) => rpc(user,'select ci_save_my_signature($1) result',[png]);
+    await saveSignature(admin,signatureA);
+    await saveSignature(seller,signatureB);
+    const oldAppPayload = {client_key:randomUUID(),confirm:true,lines:[{product_id:che,order_quantity:1}]};
+    const oldApp = await actor(admin,async c => {
+      await c.query("select set_config('ci.po_use_saved_signature','on',true)");
+      return (await c.query<{result:{id:string}}>('select ci_save_purchase_order($1::jsonb) result',[JSON.stringify(oldAppPayload)])).rows[0].result;
+    });
+    assert.equal((await snapshot(admin,oldApp.id)).rows[0].signature_png_snapshot,null);
+    const oldAppRetry = await rpc<{id:string;already:boolean}>(admin,'select ci_save_purchase_order($1::jsonb) result',
+      [JSON.stringify({...oldAppPayload,use_saved_signature:true})]);
+    assert.equal(oldAppRetry.id,oldApp.id);
+    assert.equal(oldAppRetry.already,true);
+    assert.equal((await snapshot(admin,oldApp.id)).rows[0].signature_png_snapshot,null);
+    await assert.rejects(actor(admin,c=>c.query("select ci_private.save_purchase_order_impl('{}'::jsonb)")),/permission denied/);
+    const updateName = async (name:string) => {
+      const connection = await connect();
+      try { await connection.query('update ci_user_profiles set display_name=$1 where user_id=$2',[name,admin]); }
+      finally { await connection.end(); }
+    };
+    await updateName('Current signer');
+    const finalizeDraft = (user:string) => rpc<{id:string;already:boolean}>(user,'select ci_save_purchase_order($1::jsonb) result',
+      [JSON.stringify({id:preUpgradeDraft.id,confirm:true,use_saved_signature:true,lines:[{product_id:che,order_quantity:1}],confirmed_by:seller,signature_png_snapshot:signatureB})]);
+    await assert.rejects(finalizeDraft(seller),/CI_ACCESS_DENIED/);
+    const [first,retry] = await Promise.all([finalizeDraft(admin),finalizeDraft(admin)]);
+    assert.equal(first.id,retry.id);
+    assert.notEqual(first.already,retry.already);
+    const frozen = (await snapshot(admin,first.id)).rows[0];
+    assert.equal(frozen.signature_png_snapshot,signatureA);
+    assert.equal(frozen.signer_name_snapshot,'Current signer');
+    assert.equal(frozen.confirmed_by,admin);
+    assert.ok(frozen.confirmed_at);
+    assert.deepEqual((await snapshot(seller,first.id)).rows[0],frozen);
+    assert.equal((await snapshot(outsider,first.id)).rowCount,0);
+    assert.equal((await actor(seller,c=>c.query('select signature_png from ci_user_signatures where user_id=$1',[admin]))).rowCount,0);
+    await assert.rejects(actor(admin,c=>c.query('update ci_purchase_orders set signature_png_snapshot=$1 where id=$2',[signatureB,first.id])),/permission denied/);
+    await saveSignature(admin,signatureB);
+    assert.deepEqual((await snapshot(admin,first.id)).rows[0],frozen);
+    assert.equal((await snapshot(admin,legacy.id)).rows[0].signature_png_snapshot,null);
+    const immutable = await connect();
+    try {
+      await assert.rejects(immutable.query('update ci_purchase_orders set confirmed_at=confirmed_at + interval \'1 day\' where id=$1',[first.id]),/CI_PO_SNAPSHOT_IMMUTABLE/);
+    } finally { await immutable.end(); }
+    await rpc(admin,'select ci_clear_my_signature() result',[]);
+    await updateName('Admin');
+    assert.deepEqual((await snapshot(admin,first.id)).rows[0],frozen);
     const order = await createOrder(true,[che,imm]), draft = await createOrder(false,[che]), other = await createOrder(true,[che]);
+    const unsigned = (await snapshot(admin,order.id)).rows[0];
+    assert.equal(unsigned.signature_png_snapshot,null);
+    assert.equal(unsigned.signer_name_snapshot,'Admin');
     const original = await actor(admin,c=>c.query('select * from ci_purchase_order_lines where purchase_order_id=$1 order by id',[order.id]));
     const ledgerBefore = await actor(admin,c=>c.query('select count(*) n from ci_stock_movement_lines'));
     await assert.rejects(grant(seller,'seller',true),/CI_ACCESS_DENIED/);
@@ -76,6 +138,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     assert.deepEqual(a,b); assert.ok((a.acknowledged_by === seller || a.acknowledged_by === seller2));
     assert.ok(a.acknowledged_at); assert.ok(['Seller One','Seller Two'].includes(a.acknowledged_by_name));
     assert.deepEqual(await confirm(seller,order.id),a);
+    assert.deepEqual((await snapshot(seller,order.id)).rows[0],unsigned);
     assert.equal(await eligible(seller,order.id),false);
     const after = await actor(admin,c=>c.query('select * from ci_purchase_order_lines where purchase_order_id=$1 order by id',[order.id]));
     assert.deepEqual(after.rows,original.rows);

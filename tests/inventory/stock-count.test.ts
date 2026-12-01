@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { compareLines, groupByLocation, matchesCountQuery, parseCountQuantity, roundDeletable, roundState, scopeLabel, scopeLineCount, stepQuantity, summarize, varianceText, type ChecklistLine } from '../../src/lib/stock-count';
+import { compareLines, groupByLocation, hasCountVariance, matchesCountQuery, parseCountQuantity, roundDeletable, roundState, scopeLabel, scopeLineCount, stepQuantity, summarize, varianceText, type ChecklistLine } from '../../src/lib/stock-count';
 import { formatThaiDateTime } from '../../src/lib/format';
 
 const line = (over: Partial<ChecklistLine>): ChecklistLine => ({ id: 'id', countId: 'c', warehouseId: 1, productCode: 'CHE-0005', productName: 'ASTP2, 800T, C PACK GREEN', unit: 'pack',
@@ -58,7 +58,7 @@ test('lines group by location and sort by code, name and LOT (not by id)', () =>
 
 test('summary counts matches, overs, shorts and lines to adjust; uncounted lines are never adjusted', () => {
   const s = summarize([line({ counted: true, physical: 10 }), line({ counted: true, physical: 12 }), line({ counted: true, physical: 0 }), line({}), line({ needsRecount: true })]);
-  assert.deepEqual({ ...s }, { total: 5, counted: 3, pending: 2, match: 1, over: 1, short: 1, adjust: 2, recount: 1, percent: 60 });
+  assert.deepEqual({ ...s }, { total: 5, counted: 3, pending: 2, match: 1, over: 1, short: 1, allocation: 0, adjust: 2, recount: 1, percent: 60 });
 });
 
 test('scope preview counts LOT × location lines exactly like the database snapshot', () => {
@@ -78,6 +78,31 @@ test('scope preview counts LOT × location lines exactly like the database snaps
 test('count times are shown in Asia/Bangkok with a Buddhist year, independent of the server timezone', () => {
   assert.equal(formatThaiDateTime('2026-11-26T09:15:00Z'), '26 พ.ย. 2569 เวลา 16:15 น.');
   assert.equal(formatThaiDateTime('2026-11-26T17:30:00Z'), '27 พ.ย. 2569 เวลา 00:30 น.', 'past midnight in Bangkok is the next day');
+});
+
+test('scope preview adds active zero products once, with default-location scoping and no inactive zero entries', () => {
+  const balances = [{ warehouse_id: 1, product_id: 'positive', lot_id: 'lot', location_id: 'shelf' }];
+  const locations = [{ id: 'fridge', parent_location_id: null }, { id: 'shelf', parent_location_id: 'fridge' }];
+  const products = [
+    { id: 'positive', warehouse_id: 1, active: true, default_location_id: null },
+    { id: 'zero', warehouse_id: 1, active: true, default_location_id: 'shelf' },
+    { id: 'no-default', warehouse_id: 2, active: true, default_location_id: null },
+    { id: 'inactive', warehouse_id: 1, active: false, default_location_id: 'shelf' },
+  ];
+  assert.equal(scopeLineCount(balances, { type: 'all' }, locations, products), 3);
+  assert.equal(scopeLineCount(balances, { type: 'group', warehouseId: 2 }, locations, products), 1);
+  assert.equal(scopeLineCount(balances, { type: 'locations', locationIds: ['fridge'] }, locations, products), 2);
+  assert.equal(scopeLineCount(balances, { type: 'products', productIds: ['zero'] }, locations, products), 1);
+});
+
+test('equal product totals with different LOT allocation are an adjustment and found LOTs remain searchable', () => {
+  const item = line({ counted: true, snapshot: 5, physical: 5, productCheck: { productId: 'p', locationScope: null,
+    snapshotLots: [{ lot_number: 'RECEIVED', expiry_date: '2099-01-01', location_id: 'f', quantity: 5 }],
+    foundLots: [{ lot_number: 'FOUND-LOT', expiry_date: '2099-01-01', location_id: 'f', quantity: 5, location_code: 'FRIDGE-2' }] } });
+  assert.equal(hasCountVariance(item), true);
+  assert.equal(summarize([item]).adjust, 1);
+  assert.equal(summarize([item]).match, 0);
+  assert.equal(matchesCountQuery(item, 'found-lot fridge-2'), true);
 });
 
 test('regression: no query embeds ci_locations from a table that references the shared location mapping', async () => {
