@@ -62,15 +62,16 @@ export type OrderHeader = { id: string; po_number: string | null; status: string
 export type OrderLine = { id: string; product_id: string; warehouse_id: number; display_order: number; order_quantity: number | string;
   product_code_snapshot: string | null; product_name_snapshot: string | null; packing_snapshot: string | null; unit_snapshot: string | null;
   issued_30d_snapshot: number | string | null; stock_balance_snapshot: number | string | null; rop_snapshot: number | string | null };
+export type OrderDocumentHeader = OrderHeader & { signer_name_snapshot: string | null; signature_png_snapshot: string | null };
 export const ORDER_COLUMNS = 'id,po_number,status,template_id,template_name_snapshot,created_by,created_by_name,created_at,updated_at,confirmed_at,usage_period_start,usage_period_end,acknowledged_at,acknowledged_by,acknowledged_by_name';
 
-export async function loadOrder(client: SupabaseClient, id: string): Promise<{ data: { header: OrderHeader; lines: OrderLine[] } | null; error: DbError | null }> {
-  const header = await client.from('ci_purchase_orders').select(ORDER_COLUMNS).eq('id', id).maybeSingle();
+export async function loadOrder(client: SupabaseClient, id: string): Promise<{ data: { header: OrderDocumentHeader; lines: OrderLine[] } | null; error: DbError | null }> {
+  const header = await client.from('ci_purchase_orders').select(`${ORDER_COLUMNS},signer_name_snapshot,signature_png_snapshot`).eq('id', id).maybeSingle();
   if (header.error) return { data: null, error: header.error };
   if (!header.data) return { data: null, error: null };
   const lines = await client.from('ci_purchase_order_lines')
     .select('id,product_id,warehouse_id,display_order,order_quantity,product_code_snapshot,product_name_snapshot,packing_snapshot,unit_snapshot,issued_30d_snapshot,stock_balance_snapshot,rop_snapshot')
     .eq('purchase_order_id', id).order('display_order').limit(1000);
   if (lines.error) return { data: null, error: lines.error };
-  return { data: { header: header.data as OrderHeader, lines: (lines.data ?? []) as OrderLine[] }, error: null };
+  return { data: { header: header.data as OrderDocumentHeader, lines: (lines.data ?? []) as OrderLine[] }, error: null };
 }

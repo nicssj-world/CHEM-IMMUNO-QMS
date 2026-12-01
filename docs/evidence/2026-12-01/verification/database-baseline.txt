@@ -1,0 +1,615 @@
+
+> chem-immuno-cbh@0.1.0 test:db
+> node --import tsx --test tests/db/*.test.ts
+
+(node:7264) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ Phase 1 PostgreSQL gate: auth, ledger, workflows, concurrency
+  ✔ Product hard delete is admin-only, blocks invoice and LOT history, and audits an unused product (820.2985ms)
+  ✔ Ephis provisioning resolves the internal Auth identity and replaces warehouse grants atomically (627.3276ms)
+  ✔ product codes are transactional, immutable, and allocated across two sessions (453.3475ms)
+  ✔ warehouse RLS and relationship constraints, edit and audited hard delete (487.9736ms)
+  ✔ mixed invoice, partial receipts, expiry conflict, and double submission (451.9238ms)
+  ✖ reversing a confirmed receipt restores invoice receiving capacity and issue purpose is mandatory (479.9817ms)
+  ✖ FEFO override, transfer, adjustment permission, one-time reversal (605.0877ms)
+  ✔ stale count fails closed and expired disposal uses dedicated kind (611.5101ms)
+  ✖ two interleaved sessions cannot over-issue the same balance (70.8891ms)
+  ✔ two interleaved receipts cannot exceed invoice; same key is idempotent (465.8373ms)
+  ✔ two different receipt keys still cannot over-receive (453.8358ms)
+✖ Phase 1 PostgreSQL gate: auth, ledger, workflows, concurrency (9066.9948ms)
+(node:26144) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ count rounds v2, issue balance evidence and purchase orders
+  ✔ scopes: all, group, location (with child shelf) and selected products; empty scope refused (1037.1411ms)
+  ✔ same client key: retry and double submit return one round; changed payload is refused (268.3001ms)
+  ✔ checklist: count, undo and partial finalize adjust only counted lines with a difference (1341.0197ms)
+  ✔ stock moved on a counted line reopens only that line; movement on an uncounted line does not block (1175.3094ms)
+  ✔ concurrent finalize adjusts once; delete waits for finalize and then refuses (561.1279ms)
+  ✔ delete permissions, bulk atomicity and no ledger or orphan side effects (1111.0107ms)
+  ✔ legacy standalone count can be read through shared locations, finalized partially and deleted (496.617ms)
+  ✔ issue evidence records exact before / after balances for single and grouped issues (1607.6628ms)
+  ✔ purchase orders: templates, 30-day issues net of reversals, ROP default data, snapshots and numbering (4117.492ms)
+✔ count rounds v2, issue balance evidence and purchase orders (18857.3923ms)
+(node:23060) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ Phase 3 environment: monitored ownership, immutable readings, rounds, correction and security
+  ✖ Phase 1 config is unscheduled and inherited shelf cannot be recorded (173.5251ms)
+  ✖ range boundaries, idempotency, excursion and RLS (100.4ms)
+  ✖ schedule version preserves ranges, correction chain and pause (135.7305ms)
+  ✔ Bangkok UTC boundary and one-sided bounds are stable (55.7199ms)
+  ✔ range-only version change does not duplicate historical rounds (437.2354ms)
+  ✔ late, future, missing and unmonitored parameter rules fail closed (795.3981ms)
+  ✖ two connections serialize identical requests and out-of-range excursion creation (177.6448ms)
+  ✖ excursion completion: one atomic step, Staff-authorized, legacy acknowledged evidence preserved (277.6544ms)
+✖ Phase 3 environment: monitored ownership, immutable readings, rounds, correction and security (8663.6865ms)
+(node:30944) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ exact workbook and owner resolution manifest stage and apply atomically in a fresh database (3666.064ms)
+(node:11568) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ a cancelled invoice number can be reused without losing historical invoices or weakening active uniqueness
+  ✔ existing cancelled invoice is still preserved with the same ID (110.4009ms)
+  ✔ new invoice with same number is distinct and active; duplicate active insert fails (169.6603ms)
+  ✔ different vendor can use the same number independently (111.9779ms)
+  ✔ closed invoice remains active for uniqueness; cancelled invoice cannot be revived while active exists (181.296ms)
+  ✔ multiple cancellation cycles retain all history (322.1389ms)
+  ✔ receipt editor ignores cancelled invoice numbers without changing other validation (46.9302ms)
+✔ a cancelled invoice number can be reused without losing historical invoices or weakening active uniqueness (8646.7395ms)
+(node:11852) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ issue group: owner-only deletion, checklist progress, atomic post and immutable posted ledger (8812.2272ms)
+(node:9784) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✖ Phase 1 Location Master: hierarchy, ranges, monitor resolution, QR, audit and security boundaries (8650.1471ms)
+(node:34524) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ Phase 2 Morning Talk: scope, authority, candidate eligibility, acknowledgement, atomicity and audit
+  ▶ suite (standard ids)
+    ✔ warehouse codes are authoritative: lookup by code, fail closed, and no numeric warehouse literal in any helper (424.7153ms)
+    ✔ ci_manageable_scopes returns exactly the scopes the actor may manage, for every combination (1119.9129ms)
+    ✔ management authority: CHE and IMM by their own supervisors; ALL only with supervisory authority in BOTH (1958.4072ms)
+    ✔ row-level security: a warehouse sees its own and ALL rows in every table, nothing of the other warehouse; no direct writes (1959.3751ms)
+    ✔ member picker: candidate eligibility is computed per person, and only for someone who can read the scope (1031.2176ms)
+    ✔ candidate eligibility is judged on the candidate through ci_save_morning_talk, never on the caller; a rejected save writes nothing (6359.0451ms)
+    ✔ acknowledgement is self-only, idempotent, immutable and audited exactly once (1439.1881ms)
+    ✔ concurrent double acknowledgement by the same attendee: one timestamp, one audit row, both calls succeed (256.4776ms)
+    ✔ checklist: managers and assigned work-eligible attendees tick; everyone else, viewers included, cannot; completed items are never deleted (1253.3501ms)
+    ✔ actions: owners work their own, managers any, strangers none; completion evidence is kept; nothing is hard-deleted (2554.1104ms)
+    ✔ an owner who is later downgraded or deactivated loses the right to update their action; a manager keeps it (1455.9688ms)
+    ✔ atomic save: any failure rolls back the whole write; stale forms and stale authority are refused (1504.2775ms)
+    ✔ review: a stale edit form can never overwrite an owner's newer status or note (per-action versions) (768.4541ms)
+    ✔ review: actions outlive a cancelled talk — the owner can still finish one and a manager can still cancel one (675.9705ms)
+    ✔ review: malformed values posted straight to the save RPC are a domain error, and nothing is written (686.2669ms)
+    ✔ concurrent saves of the same ALL talk from the same version: exactly one wins, the other gets CI_STALE_UPDATE (318.1342ms)
+    ✔ authority is re-checked when the save executes: a manager whose IMM supervision was revoked after loading the form is refused (472.5015ms)
+    ✔ cancel: reason required, manager only, evidence recorded, nothing deleted, actions stay open (337.4948ms)
+    ✔ Bangkok is the operational date: a new talk defaults to today in Asia/Bangkok (158.3941ms)
+    ✔ audit: every change leaves evidence with old and new values; ALL-scope evidence is readable only by someone who can manage ALL (1372.3112ms)
+    ✔ names are exposed only for people in Morning Talk data the caller can read; profile RLS stays closed (239.9811ms)
+    ✖ security catalog: definers stay private with fixed search_path, wrappers are invoker-only, helpers are not callable, RLS is on (65.8497ms)
+  ✖ suite (standard ids) (27019.7576ms)
+  ▶ suite (CHE/IMM numeric ids swapped)
+    ✔ warehouse codes are authoritative: lookup by code, fail closed, and no numeric warehouse literal in any helper (131.9103ms)
+    ✔ ci_manageable_scopes returns exactly the scopes the actor may manage, for every combination (925.6399ms)
+    ✔ management authority: CHE and IMM by their own supervisors; ALL only with supervisory authority in BOTH (1616.0482ms)
+    ✔ row-level security: a warehouse sees its own and ALL rows in every table, nothing of the other warehouse; no direct writes (1293.4411ms)
+    ✔ member picker: candidate eligibility is computed per person, and only for someone who can read the scope (386.4729ms)
+    ✔ candidate eligibility is judged on the candidate through ci_save_morning_talk, never on the caller; a rejected save writes nothing (2147.4753ms)
+    ✔ acknowledgement is self-only, idempotent, immutable and audited exactly once (1130.0321ms)
+    ✔ concurrent double acknowledgement by the same attendee: one timestamp, one audit row, both calls succeed (196.8286ms)
+    ✔ checklist: managers and assigned work-eligible attendees tick; everyone else, viewers included, cannot; completed items are never deleted (1203.2427ms)
+    ✔ actions: owners work their own, managers any, strangers none; completion evidence is kept; nothing is hard-deleted (3303.8958ms)
+    ✔ an owner who is later downgraded or deactivated loses the right to update their action; a manager keeps it (2453.8268ms)
+    ✔ atomic save: any failure rolls back the whole write; stale forms and stale authority are refused (2079.0652ms)
+    ✔ review: a stale edit form can never overwrite an owner's newer status or note (per-action versions) (775.0563ms)
+    ✔ review: actions outlive a cancelled talk — the owner can still finish one and a manager can still cancel one (954.1689ms)
+    ✔ review: malformed values posted straight to the save RPC are a domain error, and nothing is written (1079.5459ms)
+    ✔ concurrent saves of the same ALL talk from the same version: exactly one wins, the other gets CI_STALE_UPDATE (433.1028ms)
+    ✔ authority is re-checked when the save executes: a manager whose IMM supervision was revoked after loading the form is refused (672.3927ms)
+    ✔ cancel: reason required, manager only, evidence recorded, nothing deleted, actions stay open (1090.0219ms)
+    ✔ Bangkok is the operational date: a new talk defaults to today in Asia/Bangkok (296.9541ms)
+    ✔ audit: every change leaves evidence with old and new values; ALL-scope evidence is readable only by someone who can manage ALL (1783.2838ms)
+    ✔ names are exposed only for people in Morning Talk data the caller can read; profile RLS stays closed (317.9039ms)
+    ✖ security catalog: definers stay private with fixed search_path, wrappers are invoker-only, helpers are not callable, RLS is on (81.3917ms)
+  ✖ suite (CHE/IMM numeric ids swapped) (24501.1555ms)
+✖ Phase 2 Morning Talk: scope, authority, candidate eligibility, acknowledgement, atomicity and audit (56334.1905ms)
+(node:34520) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ Phase 2 PostgreSQL: mapping, evidence, assessed receipts, reorder and RLS
+  ✔ proposed identifier does not resolve; approval is role-bound and conflict-safe (860.9815ms)
+  ✔ raw scan evidence and attachment registration enforce warehouse access (447.8218ms)
+  ✔ mixed-warehouse assessed receipt is atomic and idempotent (423.3388ms)
+  ✖ manual ROP, missing automatic history and usable stock exclude expiry (154.9292ms)
+  ✖ 90-day net issue counts consumption purposes and nets reversals, excluding Waste (564.8351ms)
+  ✔ vendor metrics stay objective and count the receipt (52.0252ms)
+✖ Phase 2 PostgreSQL: mapping, evidence, assessed receipts, reorder and RLS (9198.2327ms)
+(node:34280) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ Phase 3 PostgreSQL: signed monthly report, date range, search and warehouse isolation
+  ✔ Bangkok month boundary and signed reconciliation (942.3384ms)
+  ✔ searches identifiers, filters stock, and pages within one warehouse (967.8321ms)
+  ✔ P0: Manual ROP uses stock units directly and classification gates stockout (693.2268ms)
+  ✔ warehouse reader cannot request other warehouse report or search (296.4341ms)
+✔ Phase 3 PostgreSQL: signed monthly report, date range, search and warehouse isolation (9272.3958ms)
+(node:34216) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ seller confirmation: authorization, first writer, revocation, history and no stock changes (9236.9733ms)
+(node:34636) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✖ Product -> Default Location: optional, same-warehouse, active-only assignment, deactivation guard, ledger untouched (8931.8737ms)
+(node:34288) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ confirmed receipt can be edited in place and stock, invoice progress, and assessment remain consistent
+  ✔ staff cannot edit and supervisor can edit the existing receipt (506.3066ms)
+  ✔ changing invoice line/product, quantity, LOT, and location moves the original stock entry and supports adding/removing lines (555.2783ms)
+  ✔ issue, transfer and adjustment continue to use the edited LOT, and an unsafe reduction is atomic (522.8994ms)
+  ✔ assessment edits keep the existing revision history and closure rules reopen receiving capacity (1057.3362ms)
+  ✔ shared Invoice metadata needs Admin or Supervisor in every warehouse, but local receipt edits remain available (577.9821ms)
+  ✔ reversed receipts cannot be edited and their quantities stay out of Invoice progress (437.7992ms)
+✔ confirmed receipt can be edited in place and stock, invoice progress, and assessment remain consistent (8127.3387ms)
+(node:13888) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ four-step receiving: cross-device draft, atomic mixed-ledger final and idempotency
+  ✔ Step1 is only a persisted draft; no empty invoice, stock or receipt (663.8578ms)
+  ✔ draft remains cross-device readable only to creator (337.7232ms)
+  ✔ invalid location fails atomically with no orphan Invoice (276.5958ms)
+  ✔ final creates one Invoice, two signed receipts, three LOT lines and correct pending amount (329.0192ms)
+  ✔ cannot create new draft for an already active Invoice (60.3198ms)
+✔ four-step receiving: cross-device draft, atomic mixed-ledger final and idempotency (7258.4972ms)
+(node:33852) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✖ privileged RPC implementations stay private behind contract-preserving invoker wrappers (7432.785ms)
+(node:26160) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ shared Location Master: legacy IDs survive, storage is shared, stock and permissions are not merged
+  ✔ all legacy physical Location IDs and origins remain, with links to both warehouses (1101.5952ms)
+  ✔ Cross-warehouse Product default can use the same physical Location ID (442.836ms)
+  ✔ supervisors manage the shared registry but staff and inactive users cannot edit (567.2586ms)
+  ✔ same physical Location holds distinct CHE/IMM lots and ledger balances (716.2564ms)
+✔ shared Location Master: legacy IDs survive, storage is shared, stock and permissions are not merged (7191.0204ms)
+(node:34056) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ unified stock count: atomic snapshots, unchanged ledger and all-or-nothing approval
+  ✔ one click captures all groups and private users cannot bypass permissions (1164.8379ms)
+  ✔ stale second ledger rolls back first approval instead of partial stock update (734.9009ms)
+✔ unified stock count: atomic snapshots, unchanged ledger and all-or-nothing approval (7434.3757ms)
+(node:35108) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ unified vendor official report: RLS, double-counting, stale guard and immutable PDF evidence
+  ✔ single-scope staff cannot create a report or read its row (145.1031ms)
+  ✔ one mixed invoice appears once in vendor evidence from two receipt ledgers (387.4524ms)
+  ✔ official report freezes score, signatures and policy; cannot be changed (359.884ms)
+✔ unified vendor official report: RLS, double-counting, stale guard and immutable PDF evidence (7180.5956ms)
+(node:35104) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ Vendor evaluation (LABCBH port): master data, short close
+  ✔ vendor master: supervisor or admin writes, uniqueness is case-insensitive, staff and viewer cannot (585.1961ms)
+  ✔ vendor update is an optimistic partial patch; deactivation needs a note (667.9314ms)
+  ✔ an invoice with goods still outstanding can be closed short by a supervisor, with a reason (654.0237ms)
+  ✔ closing short opens one quantity issue per outstanding line; reversing the receipt reopens the invoice and cancels it (300.2635ms)
+  ✔ assessed receipt: event number, LABCBH answer rules enforced by the database, expired LOT and problems open issues (917.3845ms)
+  ✔ event numbers are gap-free per fiscal year and unique (49.6207ms)
+  ✔ revising an assessment: supervisor or admin only, recorded as a revision, issues follow the new answers (545.2535ms)
+  ✔ issue lifecycle: manual open, resolve with action+note, admin-only cancel, evidence attachments (1269.4456ms)
+  ✔ vendor metrics count live work only: cancelled issues drop out (49.7846ms)
+  ✔ policy: seeded V1 carries the LABCBH-Stock numbers but is still an unapproved proposal (124.0402ms)
+  ✔ policy: only an admin of every warehouse may propose or approve; weights must total 100 over the 8 criteria (645.8421ms)
+  ✔ policy: approval stamps the approver, freezes the policy and its criteria, and refuses overlapping years (373.8348ms)
+  ✔ signers: positions are self-service or admin-set, signatures are private PNG data URLs (361.1911ms)
+  ✔ draft: role-bound, one open draft per vendor+warehouse+year, snapshot of the 8 criteria, policy picked by year (486.7472ms)
+  ✔ finalize: every precondition is enforced, evidence must be current, then score and report number are computed (1040.9954ms)
+  ✔ final reports are records: no edit, no delete, no refinalize; a new draft is revision 2 that supersedes and keeps the wording (512.5533ms)
+  ✖ finalize refuses an unapproved policy and a warehouse with no data to score (91.3378ms)
+  ✔ fiscal year in Buddhist era turns over on 1 October (29.6409ms)
+✖ Vendor evaluation (LABCBH port): master data, short close (14226.4749ms)
+ℹ tests 147
+ℹ suites 0
+ℹ pass 124
+ℹ fail 23
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67345.1468
+
+✖ failing tests:
+
+test at tests\db\core.test.ts:13:6233
+✖ reversing a confirmed receipt restores invoice receiving capacity and issue purpose is mandatory (479.9817ms)
+  error: CI_RECEIPT_EXCEEDS_INVOICE
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:50:20)
+      at async asUser (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:36:20)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:254:7)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:244:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 217,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function ci_private.ci_confirm_receipt(uuid,jsonb,text) line 42 at RAISE\nSQL function "ci_confirm_receipt" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\core.test.ts:13:8235
+✖ FEFO override, transfer, adjustment permission, one-time reversal (605.0877ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /CI_FEFO_OVERRIDE_REASON_REQUIRED/. Input:
+
+  'error: CI_EXPIRED_OR_INVALID_LOT'
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:266:7)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:260:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: error: CI_EXPIRED_OR_INVALID_LOT
+        at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:50:20)
+        at async asUser (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:36:20)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:266:7)
+        at async Test.run (node:internal/test_runner/test:1313:7)
+        at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:260:5)
+        at async Test.run (node:internal/test_runner/test:1313:7),
+    expected: /CI_FEFO_OVERRIDE_REASON_REQUIRED/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\db\core.test.ts:13:12404
+✖ two interleaved sessions cannot over-issue the same balance (70.8891ms)
+  error: CI_EXPIRED_OR_INVALID_LOT
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:307:9)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\core.test.ts:296:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 198,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function ci_private.ci_issue_stock(jsonb) line 15 at RAISE\nSQL function "ci_issue_stock" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\environment.test.ts:6:566
+✖ Phase 1 config is unscheduled and inherited shelf cannot be recorded (173.5251ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   [
+  -     '9ff61be5-b15a-44e7-9f5e-8d79819d55f2',
+  -     'unscheduled'
+  -   ]
+  - ]
+
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:73:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:70:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ '9ff61be5-b15a-44e7-9f5e-8d79819d55f2', 'unscheduled' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\db\environment.test.ts:6:1897
+✖ range boundaries, idempotency, excursion and RLS (100.4ms)
+  error: CI_ENV_NOT_MONITORED_LOCATION
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:40:20)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:33:21)
+      at async owner (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:25:16)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:85:21)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:83:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 232,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function ci_private.ci_record_environment_reading(jsonb) line 22 at RAISE\nSQL function "ci_record_environment_reading" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\environment.test.ts:6:3983
+✖ schedule version preserves ranges, correction chain and pause (135.7305ms)
+  TypeError: Cannot read properties of undefined (reading 'check_times')
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:104:31)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:101:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)
+
+test at tests\db\environment.test.ts:20:2184
+✖ two connections serialize identical requests and out-of-range excursion creation (177.6448ms)
+  error: CI_ENV_NOT_MONITORED_LOCATION
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async pair (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:177:25)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:187:25)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:170:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 232,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function ci_private.ci_record_environment_reading(jsonb) line 22 at RAISE\nSQL function "ci_record_environment_reading" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\environment.test.ts:20:5118
+✖ excursion completion: one atomic step, Staff-authorized, legacy acknowledged evidence preserved (277.6544ms)
+  error: CI_ENV_NOT_MONITORED_LOCATION
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:40:20)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:33:21)
+      at async owner (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:25:16)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:222:22)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\environment.test.ts:205:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 232,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function ci_private.ci_record_environment_reading(jsonb) line 22 at RAISE\nSQL function "ci_record_environment_reading" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\locations.test.ts:6:148
+✖ Phase 1 Location Master: hierarchy, ranges, monitor resolution, QR, audit and security boundaries (8650.1471ms)
+  error: CI_ISSUE_SHARED_LOCATION_PREREQUISITE_MISSING
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async applyFiles (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\locations.test.ts:81:29)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\locations.test.ts:101:41)
+      at async withOwner (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\locations.test.ts:37:16)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\locations.test.ts:101:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 160,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function inline_code_block line 6 at RAISE',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\morning-talk.test.ts:23:14122
+✖ security catalog: definers stay private with fixed search_path, wrappers are invoker-only, helpers are not callable, RLS is on (65.8497ms)
+  AssertionError [ERR_ASSERTION]: no SECURITY DEFINER function in public
+
+  15 !== 0
+
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:726:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async suite (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:706:3)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:104:105)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:104:7)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 15,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\db\morning-talk.test.ts:23:14122
+✖ security catalog: definers stay private with fixed search_path, wrappers are invoker-only, helpers are not callable, RLS is on (81.3917ms)
+  AssertionError [ERR_ASSERTION]: no SECURITY DEFINER function in public
+
+  15 !== 0
+
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:726:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async suite (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:706:3)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:104:105)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\morning-talk.test.ts:104:7)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 15,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\db\phase2.test.ts:2:9251
+✖ manual ROP, missing automatic history and usable stock exclude expiry (154.9292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  3 !== 6
+
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\phase2.test.ts:74:66)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\phase2.test.ts:71:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 6,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\db\phase2.test.ts:2:10183
+✖ 90-day net issue counts consumption purposes and nets reversals, excluding Waste (564.8351ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(Math.abs(Number(row.rows[0].rop)-(2+7/90))<0.00001)
+
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\phase2.test.ts:91:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\phase2.test.ts:79:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\db\product-default-location.test.ts:2:3070
+✖ Product -> Default Location: optional, same-warehouse, active-only assignment, deactivation guard, ledger untouched (8931.8737ms)
+  error: CI_ISSUE_SHARED_LOCATION_PREREQUISITE_MISSING
+      at C:\Claude workspace\CHEM-IMMUNO-QMS\node_modules\pg\lib\client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\product-default-location.test.ts:60:9)
+      at async owner (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\product-default-location.test.ts:29:16)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\product-default-location.test.ts:57:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    length: 160,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function inline_code_block line 6 at RAISE',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3911',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests\db\security-boundary.test.ts:2:1859
+✖ privileged RPC implementations stay private behind contract-preserving invoker wrappers (7432.785ms)
+  AssertionError [ERR_ASSERTION]: public ci_* RPCs must not be SECURITY DEFINER
+
+  15 !== 0
+
+      at TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\security-boundary.test.ts:49:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 15,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\db\vendor-evaluation.test.ts:2:36436
+✖ finalize refuses an unapproved policy and a warehouse with no data to score (91.3378ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\vendor-evaluation.test.ts:295:7)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async TestContext.<anonymous> (C:\Claude workspace\CHEM-IMMUNO-QMS\.local-qa\baseline-head\tests\db\vendor-evaluation.test.ts:294:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /CI_POLICY_NOT_FOUND/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

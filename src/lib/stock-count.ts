@@ -44,13 +44,14 @@ export function scopeLabel(type: string | null | undefined, scope: { warehouse_i
 
 export type ScopeBalance = { warehouse_id: number; product_id: string; lot_id: string; location_id: string };
 export type ScopeLocation = { id: string; parent_location_id: string | null };
+export type ScopeProduct = { id: string; warehouse_id: number; active: boolean; default_location_id: string | null };
 export type ScopeChoice = { type: CountScopeType; warehouseId?: number; locationIds?: string[]; productIds?: string[] };
 
 /**
  * Lines a new round will contain: one per LOT and location with stock, exactly like the database
  * snapshot (a selected refrigerator includes the shelves inside it).
  */
-export function scopeLineCount(balances: readonly ScopeBalance[], choice: ScopeChoice, locations: readonly ScopeLocation[]) {
+export function scopeLineCount(balances: readonly ScopeBalance[], choice: ScopeChoice, locations: readonly ScopeLocation[], catalog: readonly ScopeProduct[] = []) {
   let locationSet: Set<string> | null = null;
   if (choice.type === 'locations') {
     const chosen = new Set(choice.locationIds ?? []);
@@ -64,7 +65,12 @@ export function scopeLineCount(balances: readonly ScopeBalance[], choice: ScopeC
     if (products && !products.has(row.product_id)) continue;
     keys.add(`${row.lot_id}:${row.location_id}`);
   }
-  return keys.size;
+  const stocked = new Set(balances.map(row => row.product_id));
+  const zero = catalog.filter(p => p.active && !stocked.has(p.id)
+    && (choice.type !== 'group' || Number(p.warehouse_id) === Number(choice.warehouseId))
+    && (!products || products.has(p.id))
+    && (!locationSet || (p.default_location_id !== null && locationSet.has(p.default_location_id))));
+  return keys.size + zero.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -113,7 +119,12 @@ export type ChecklistLine = {
   lotNumber: string; expiryDate: string | null;
   locationCode: string; locationName: string;
   snapshot: number; physical: number | null; counted: boolean; needsRecount: boolean;
+  active?: boolean;
+  productCheck?: { productId: string; locationScope: string[] | null; foundLots: FoundCountLot[]; snapshotLots?: FoundCountLot[] };
 };
+
+export type FoundCountLot = { lot_number: string; expiry_date: string; location_id: string; quantity: number; location_code?: string };
+export type CountLocation = { id: string; code: string; name: string; warehouseIds?: number[] };
 
 export function normalizeSearch(value: string) {
   return value.normalize('NFC').toLocaleLowerCase('th-TH').replace(/\s+/g, ' ').trim();
@@ -122,7 +133,8 @@ export function normalizeSearch(value: string) {
 export function matchesCountQuery(line: ChecklistLine, query: string) {
   const needle = normalizeSearch(query);
   if (!needle) return true;
-  const hay = normalizeSearch([line.productCode, line.productName, line.lotNumber, line.locationCode, line.locationName].join(' '));
+  const hay = normalizeSearch([line.productCode, line.productName, line.lotNumber, line.locationCode, line.locationName,
+    ...(line.counted ? line.productCheck?.foundLots ?? [] : []).flatMap(lot => [lot.lot_number, lot.location_code ?? ''])].join(' '));
   return needle.split(' ').every(part => hay.includes(part));
 }
 
@@ -152,14 +164,25 @@ export function groupByLocation(lines: readonly ChecklistLine[]) {
 }
 
 export function summarize(lines: readonly ChecklistLine[]) {
-  let counted = 0, match = 0, over = 0, short = 0, recount = 0;
+  let counted = 0, match = 0, over = 0, short = 0, recount = 0, allocation = 0;
   for (const line of lines) {
     if (line.needsRecount && !line.counted) recount += 1;
     if (!line.counted) continue;
     counted += 1;
     const diff = variance(line.physical, line.snapshot) ?? 0;
-    if (diff === 0) match += 1; else if (diff > 0) over += 1; else short += 1;
+    if (diff === 0 && hasCountVariance(line)) allocation += 1;
+    else if (diff === 0) match += 1; else if (diff > 0) over += 1; else short += 1;
   }
-  return { total: lines.length, counted, pending: lines.length - counted, match, over, short, adjust: over + short, recount,
+  return { total: lines.length, counted, pending: lines.length - counted, match, over, short, allocation, adjust: over + short + allocation, recount,
     percent: lines.length ? Math.floor((counted / lines.length) * 100) : 0 };
+}
+
+/** Equal product totals can still need a LOT/location adjustment after a recount. */
+export function hasCountVariance(line: ChecklistLine) {
+  if (!line.counted) return false;
+  if (line.physical !== line.snapshot) return true;
+  if (!line.productCheck) return false;
+  const allocations = (lots: FoundCountLot[]) => JSON.stringify(lots.map(lot => [lot.lot_number.trim(), lot.location_id, Number(lot.quantity)])
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0])) || String(a[1]).localeCompare(String(b[1]))));
+  return allocations(line.productCheck.foundLots) !== allocations(line.productCheck.snapshotLots ?? []);
 }

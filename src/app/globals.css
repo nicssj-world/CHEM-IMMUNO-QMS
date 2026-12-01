@@ -234,9 +234,19 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .monthly-col-num { width: 12%; }
 .monthly-name { overflow-wrap: anywhere; white-space: normal; }
 /* Purchase orders: the order quantity column is the one figure staff act on, so it carries the highlight. */
+.po-history-table :is(th, td) { padding-inline: 10px; vertical-align: middle; }
+.po-history-table th { white-space: nowrap; }
+.po-history-name { overflow-wrap: anywhere; }
+.po-meta dd { overflow-wrap: anywhere; }
+.po-signature { width: 18rem; max-width: 100%; margin-inline-start: auto; overflow-wrap: anywhere; }
+.po-signature p + p { margin-top: 4px; }
+.po-signature-image { display: block; width: auto; height: auto; max-width: 168px; max-height: 68px; margin: 0 auto 4px; object-fit: contain; }
 .po-order-cell { background: #fff4cc; }
 .po-table th.po-order-cell { color: #5c4a00; }
 .po-print-table { table-layout: fixed; }
+@media screen and (max-width: 640px) {
+  .po-print-table { min-width: 560px; }
+}
 .po-col-no { width: 7%; }
 .po-col-num { width: 13%; }
 .po-col-order { width: 15%; }
@@ -245,13 +255,20 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .po-print-table tbody tr:last-child td.po-order-cell { border-bottom: 2px solid #b08900; }
 @page purchase-order { size: A4 portrait; margin: 12mm 12mm 16mm; @bottom-right { content: "หน้า " counter(page) " / " counter(pages); font-size: 8pt; } }
 @media print {
-  .po-document { page: purchase-order; border: 0 !important; padding: 0 !important; }
+  html:has(.po-document) { background: #fff; }
+  .po-layout, .po-detail, .po-document { display: block; }
+  .po-document.surface { page: purchase-order; border: 0; border-radius: 0; padding: 0; break-inside: auto; }
+  .po-document > header { break-inside: avoid; }
+  .po-document > header + p { margin: 12px 0; }
+  .po-print-table-wrap { position: static; overflow: visible; }
   .po-print-table { font-size: 9pt; }
   .po-print-table th, .po-print-table td { padding: 5px 6px; }
   .po-print-table thead { display: table-header-group; }
   .po-print-table tr { break-inside: avoid; }
+  .po-print-table tbody tr:nth-last-child(1 of :not(.print-hide)) td.po-order-cell { border-bottom: 2px solid #b08900; }
   .po-order-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .po-print-table th { color: #111; letter-spacing: 0; text-transform: none; font-size: 8.5pt; }
+  .po-footer { padding-top: 14px; break-inside: avoid; }
   .po-signature { break-inside: avoid; }
 }
 @media print {

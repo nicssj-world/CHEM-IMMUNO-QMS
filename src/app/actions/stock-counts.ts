@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAccess } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { logUserMessage } from '@/lib/messages';
-import { parseCountQuantity, type CountScopeType } from '@/lib/stock-count';
+import { parseCountQuantity, type CountScopeType, type FoundCountLot } from '@/lib/stock-count';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Fail = { ok: false; message: string; code?: string };
@@ -75,6 +75,19 @@ export type FinalizeResult =
   | { ok: true; status: 'approved'; adjusted: number; partial: boolean; already: boolean }
   | { ok: true; status: 'recount'; recount: number }
   | Fail;
+
+export async function setCountProductCheck(roundId: string, countId: string, checkId: string, counted: boolean, quantity: string | null, lots: FoundCountLot[]): Promise<LineState> {
+  if (![roundId, countId, checkId].every(id => uuid.test(id))) return { ok: false, message: 'รายการไม่ถูกต้อง · โหลดหน้าใหม่แล้วลองอีกครั้ง' };
+  const parsed = counted ? parseCountQuantity(quantity ?? '') : null;
+  if (parsed && !parsed.ok) return { ok: false, message: parsed.message };
+  if (!Array.isArray(lots) || lots.length > 500) return { ok: false, message: 'ข้อมูล LOT ไม่ถูกต้อง' };
+  const client = await connect();
+  if (!client || !(await countInRound(client, roundId, countId))) return { ok: false, message: 'ไม่พบรอบตรวจนับนี้หรือไม่มีสิทธิ์' };
+  const { data, error } = await client.rpc('ci_set_stock_count_product_check', { p_count_id: countId, p_check_id: checkId,
+    p_counted: counted, p_quantity: parsed?.ok ? parsed.value : null, p_lots: lots });
+  if (error || !data) return { ok: false, code: codeOf(error), message: logUserMessage('count-product-check', error, 'บันทึกไม่สำเร็จ · ตรวจข้อมูล LOT แล้วลองอีกครั้ง') };
+  return { ok: true, counted: Boolean(data.counted), physical: data.physical_quantity === null ? null : Number(data.physical_quantity) };
+}
 export async function finalizeCountRound(roundId: string): Promise<FinalizeResult> {
   if (!uuid.test(roundId)) return { ok: false, message: 'รอบตรวจนับไม่ถูกต้อง' };
   const client = await connect();

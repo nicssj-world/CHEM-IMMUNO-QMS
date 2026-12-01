@@ -15,7 +15,7 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/purchase-orders/${id}`);
 }
 
-export type SaveOrderInput = { id?: string | null; clientKey: string; templateId?: string | null; confirm: boolean; lines: { productId: string; quantity: string }[] };
+export type SaveOrderInput = { id?: string | null; clientKey: string; templateId?: string | null; confirm: boolean; useSavedSignature?: boolean; lines: { productId: string; quantity: string }[] };
 export type SaveOrderResult = { ok: true; id: string; status: string; poNumber: string | null; already: boolean } | Fail;
 
 /** Draft save and confirmation share one transaction in the database; the quantities sent are stored exactly. */
@@ -34,7 +34,7 @@ export async function savePurchaseOrder(input: SaveOrderInput): Promise<SaveOrde
   if (!client) return offline;
   const { data, error } = await client.rpc('ci_save_purchase_order', { p_data: {
     id: input.id ?? null, client_key: input.clientKey, template_id: input.templateId && uuid.test(input.templateId) ? input.templateId : null,
-    confirm: input.confirm, lines,
+    confirm: input.confirm, use_saved_signature: input.confirm && input.useSavedSignature === true, lines,
   } });
   if (error || !data) return { ok: false, message: logUserMessage('po-save', error, input.confirm ? 'ยืนยันสั่งซื้อไม่สำเร็จ · ยังไม่ได้สร้างใบสั่งซื้อ กรุณาลองใหม่' : 'บันทึกฉบับร่างไม่สำเร็จ กรุณาลองใหม่') };
   const result = data as { id: string; status: string; po_number: string | null; already: boolean };

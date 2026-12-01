@@ -1,0 +1,28 @@
+-- PREPARED ONLY. Run only after explicit Owner production approval and backup.
+\set ON_ERROR_STOP on
+\if :{?OWNER_APPROVED}
+\else
+\echo 'Pass -v OWNER_APPROVED=true only after explicit Owner approval'
+\quit 3
+\endif
+\if :OWNER_APPROVED
+\else
+\quit 3
+\endif
+begin;
+select pg_advisory_xact_lock(hashtext('ci-release-20261201'));
+do $preflight$ begin
+  if md5(replace(pg_get_functiondef('ci_private.ci_create_stock_count_round (jsonb)'::regprocedure),chr(13),''))<>'9d990887ba095d1f2ffb8fb0f33b1f13' then raise exception 'Release baseline drift: ci_private.ci_create_stock_count_round (jsonb)'; end if;
+  if md5(replace(pg_get_functiondef('ci_private.ci_finalize_stock_count_round(uuid)'::regprocedure),chr(13),''))<>'00474bbbdf1d3418bff6c1fe6076143c' then raise exception 'Release baseline drift: ci_private.ci_finalize_stock_count_round(uuid)'; end if;
+  if md5(replace(pg_get_functiondef('ci_private.ci_save_purchase_order (jsonb)'::regprocedure),chr(13),''))<>'bc3aa9f190041ccb99504883f39a96c4' then raise exception 'Release baseline drift: ci_private.ci_save_purchase_order (jsonb)'; end if;
+  if to_regclass('public.ci_stock_count_product_checks') is not null
+    or exists(select 1 from information_schema.columns where table_schema='public' and table_name='ci_purchase_orders' and column_name='signature_png_snapshot')
+    or exists(select 1 from supabase_migrations.schema_migrations where version in('20261201100000','20261201110000'))
+  then raise exception 'Release already applied or partially present: investigate, do not replay'; end if;
+end $preflight$;
+\ir ../../supabase/migrations/20261201100000_ci_zero_stock_product_checks.sql
+insert into supabase_migrations.schema_migrations(version,name) values('20261201100000','ci_zero_stock_product_checks');
+\ir ../../supabase/migrations/20261201110000_ci_po_signature_snapshot.sql
+insert into supabase_migrations.schema_migrations(version,name) values('20261201110000','ci_po_signature_snapshot');
+notify pgrst, 'reload schema';
+commit;

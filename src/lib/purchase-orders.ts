@@ -5,6 +5,10 @@ export type PoMetric = { product_id: string; warehouse_id: number; issued_30d: n
 export type PoProduct = { id: string; product_code: string; display_name: string; packing_size_raw: string | null; base_stock_unit: string; warehouse_id: number; active: boolean };
 export type PoLine = { productId: string; quantity: string; edited: boolean };
 
+export function purchaseOrderFilename(number: string) {
+  return `ใบสั่งซื้อ-${number}.xlsx`;
+}
+
 export const poStatusLabels: Record<string, string> = { draft: 'ฉบับร่าง', ordered: 'สั่งซื้อแล้ว', cancelled: 'ยกเลิก' };
 
 /** ROP from the system as the default; an automatic (fractional) ROP is rounded up to a whole unit. No ROP → no default. */
