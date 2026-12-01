@@ -77,6 +77,15 @@ test('seller confirmation: authorization, first writer, revocation, history and 
       return (await c.query<{result:{id:string}}>('select ci_save_purchase_order($1::jsonb) result',[JSON.stringify(oldAppPayload)])).rows[0].result;
     });
     assert.equal((await snapshot(admin,oldApp.id)).rows[0].signature_png_snapshot,null);
+    // Hosted PostgreSQL can reject custom GUCs. Consent must be a JSON boolean,
+    // not client-supplied signer data, a string, or a session parameter.
+    for (const consent of [false, 'true', null]) {
+      const unsignedOrder = await rpc<{id:string}>(admin,'select ci_save_purchase_order($1::jsonb) result',
+        [JSON.stringify({...oldAppPayload,client_key:randomUUID(),use_saved_signature:consent,signature_png_snapshot:signatureB,confirmed_by:seller})]);
+      const stored = (await snapshot(admin,unsignedOrder.id)).rows[0];
+      assert.equal(stored.signature_png_snapshot,null);
+      assert.equal(stored.confirmed_by,admin);
+    }
     const oldAppRetry = await rpc<{id:string;already:boolean}>(admin,'select ci_save_purchase_order($1::jsonb) result',
       [JSON.stringify({...oldAppPayload,use_saved_signature:true})]);
     assert.equal(oldAppRetry.id,oldApp.id);
