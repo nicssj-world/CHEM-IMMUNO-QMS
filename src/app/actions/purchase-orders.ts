@@ -81,11 +81,11 @@ export async function deletePurchaseOrderTemplate(id: string): Promise<{ ok: tru
   refresh(); return { ok: true };
 }
 
-export type SellerConfirmation = { acknowledged_at: string; acknowledged_by: string; acknowledged_by_name: string };
+export type SellerConfirmation = { acknowledged_at: string; acknowledged_by: string; acknowledged_by_name: string; acknowledged_signature_png_snapshot: string | null };
 export async function confirmPurchaseOrderAsSeller(id: string): Promise<{ ok: true; confirmation: SellerConfirmation } | Fail> {
   if (!uuid.test(id)) return { ok: false, message: 'ใบสั่งซื้อไม่ถูกต้อง' };
   const client = await connect(); if (!client) return offline;
-  const { data, error } = await client.rpc('ci_confirm_purchase_order_as_seller', { p_id: id });
+  const { data, error } = await client.rpc('ci_confirm_purchase_order_as_seller_signed', { p_id: id });
   if (error || !data) return { ok: false, message: logUserMessage('po-seller-confirmation', error, 'ยืนยันใบสั่งซื้อไม่สำเร็จ กรุณาลองใหม่') };
   refresh(id);
   return { ok: true, confirmation: data as SellerConfirmation };

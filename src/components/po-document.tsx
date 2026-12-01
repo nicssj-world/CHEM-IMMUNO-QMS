@@ -25,6 +25,7 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
   const [savedConfirmation, setSavedConfirmation] = useState<SellerConfirmation | null>(null);
   const confirmedAt = savedConfirmation?.acknowledged_at ?? header.acknowledged_at;
   const confirmedName = savedConfirmation?.acknowledged_by_name ?? header.acknowledged_by_name;
+  const sellerSignature = savedConfirmation ? savedConfirmation.acknowledged_signature_png_snapshot : header.acknowledged_signature_png_snapshot;
   async function confirmAsSeller() {
     if (!canSellerConfirm || confirming || pending || confirmedAt) return;
     setConfirming(true); setConfirmError('');
@@ -78,11 +79,11 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
   return <main className="po-detail grid min-w-0 gap-4">
     {created && <p className="notice print-hide flex items-center gap-2" role="status"><CircleCheck size={18} aria-hidden /> สร้างใบสั่งซื้อสำเร็จ · เลขที่ {header.po_number}</p>}
     <div className="print-hide flex flex-wrap items-center gap-2">
-      <button type="button" className="button min-h-12" onClick={() => window.print()}><Printer size={18} aria-hidden /> พิมพ์ / บันทึก PDF</button>
+      <button type="button" className="button min-h-12" disabled={confirming} onClick={() => window.print()}><Printer size={18} aria-hidden /> พิมพ์ / บันทึก PDF</button>
       {header.po_number && <button type="button" className="button min-h-12 !bg-emerald-700 hover:!bg-emerald-800" disabled={exporting} aria-busy={exporting} onClick={() => void exportExcel()}>
         <FileSpreadsheet size={18} aria-hidden /> {exporting ? 'กำลังเตรียมไฟล์…' : 'Export Excel'}
       </button>}
-      {canSellerConfirm && !confirmedAt && header.status === 'ordered' && <button type="button" className="button min-h-12 !bg-emerald-700 !text-white" disabled={confirming || pending} aria-busy={confirming} onClick={() => void confirmAsSeller()}><CircleCheck size={18} aria-hidden /> {confirming ? 'กำลังยืนยัน…' : 'ยืนยันใบสั่งซื้อ'}</button>}
+      {canSellerConfirm && !confirmedAt && header.status === 'ordered' && <><button type="button" className="button min-h-12 !bg-emerald-700 !text-white" disabled={confirming || pending} aria-busy={confirming} aria-describedby="po-seller-signature-notice" onClick={() => void confirmAsSeller()}><CircleCheck size={18} aria-hidden /> {confirming ? 'กำลังยืนยัน…' : 'ยืนยันใบสั่งซื้อ'}</button><p id="po-seller-signature-notice" className="muted text-sm basis-full">เมื่อยืนยัน ระบบจะใช้ลายเซ็นที่บันทึกไว้ในบัญชีของคุณ (ถ้ามี)</p></>}
       {canCancel && <button type="button" disabled={confirming || pending} className="button secondary min-h-12 text-[#a83442]" onClick={() => { setError(''); setOpen(true); }}><XCircle size={17} aria-hidden /> ยกเลิกใบสั่งซื้อ</button>}
       {zero > 0 && <p className="muted text-sm">รายการที่ยอดสั่งซื้อเป็น 0 ({zero} รายการ) แสดงบนหน้าจอเท่านั้น</p>}
     </div>
@@ -144,6 +145,13 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
           <p>( {signerName} )</p>
           <p>ผู้สั่งซื้อ</p>
         </div>
+        {confirmedAt && confirmedName && <div className="po-signature text-sm text-center mt-6" aria-label="ผู้แทนขาย">
+          {/* eslint-disable-next-line @next/next/no-img-element -- immutable saved seller signature PNG */}
+          {sellerSignature && <img className="po-signature-image" src={sellerSignature} alt="ลายเซ็นผู้แทนขาย" />}
+          <p>ลงชื่อ ......................................................</p>
+          <p>( {confirmedName} )</p>
+          <p>ผู้แทนขาย</p>
+        </div>}
       </footer>
     </article>
 

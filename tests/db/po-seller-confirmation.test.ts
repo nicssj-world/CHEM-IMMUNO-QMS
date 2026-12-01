@@ -29,7 +29,7 @@ async function actor<T>(user: string, fn: (c: Client) => Promise<T>) {
 async function rpc<T>(user: string, sql: string, params: unknown[]) {
   return actor(user, async c => (await c.query<{result:T}>(sql,params)).rows[0].result);
 }
-type Ack = { acknowledged_at: string; acknowledged_by: string; acknowledged_by_name: string };
+type Ack = { acknowledged_at: string; acknowledged_by: string; acknowledged_by_name: string; acknowledged_signature_png_snapshot: string | null };
 
 test('seller confirmation: authorization, first writer, revocation, history and no stock changes', { timeout: 180000 }, async () => {
   const rootClient = await connect(rootUrl.toString());
@@ -56,6 +56,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const grant = (u:string,ephis:string,enabled:boolean) => rpc(u,'select ci_set_po_confirmation_permission($1,$2) result',[ephis,enabled]);
     const eligible = (u:string,id:string) => rpc<boolean>(u,'select ci_can_seller_confirm_purchase_order($1) result',[id]);
     const confirm = (u:string,id:string) => rpc<Ack>(u,'select ci_confirm_purchase_order_as_seller($1) result',[id]);
+    const confirmSigned = (u:string,id:string) => rpc<Ack>(u,'select ci_confirm_purchase_order_as_seller_signed($1) result',[id]);
+    const sellerSnapshot = (u:string,id:string) => actor(u,c=>c.query('select acknowledged_signature_png_snapshot from ci_purchase_orders where id=$1',[id]));
     const createProduct = (wh:number,name:string) => rpc<string>(admin,'select ci_create_product($1::jsonb) result',[JSON.stringify({warehouse_id:wh,product_type:'reagent',source_name:name,current_ref:'REF-'+name,manufacturer_barcode:'BC-'+name})]);
     const che = await createProduct(1,'CHE'), imm = await createProduct(2,'IMM');
     const createOrder = (done:boolean,ids:string[]) => rpc<{id:string}>(admin,'select ci_save_purchase_order($1::jsonb) result',[JSON.stringify({client_key:randomUUID(),confirm:done,lines:ids.map(id=>({product_id:id,order_quantity:1}))})]);
@@ -143,10 +145,26 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     await assert.rejects(actor(seller,c=>c.query('update ci_purchase_orders set acknowledged_at=now() where id=$1',[order.id])),/permission denied/);
     await assert.rejects(actor(seller,c=>c.query('update ci_user_profiles set can_confirm_purchase_orders=true where user_id=$1',[seller])),/permission denied/);
     await assert.rejects(rpc(seller,'select ci_cancel_purchase_order($1) result',[order.id]),/CI_ACCESS_DENIED/);
-    const [a,b] = await Promise.all([confirm(seller,order.id),confirm(seller2,order.id)]);
+    await saveSignature(seller2,signatureA);
+    await assert.rejects(confirmSigned(cheOnly,order.id),/CI_ACCESS_DENIED/);
+    await assert.rejects(confirmSigned(denied,order.id),/CI_ACCESS_DENIED/);
+    const [a,b] = await Promise.all([confirmSigned(seller,order.id),confirmSigned(seller2,order.id)]);
     assert.deepEqual(a,b); assert.ok((a.acknowledged_by === seller || a.acknowledged_by === seller2));
     assert.ok(a.acknowledged_at); assert.ok(['Seller One','Seller Two'].includes(a.acknowledged_by_name));
+    assert.equal(a.acknowledged_signature_png_snapshot,a.acknowledged_by === seller ? signatureB : signatureA);
     assert.deepEqual(await confirm(seller,order.id),a);
+    assert.equal((await sellerSnapshot(admin,order.id)).rows[0].acknowledged_signature_png_snapshot,a.acknowledged_signature_png_snapshot);
+    await rpc(a.acknowledged_by,'select ci_clear_my_signature() result',[]);
+    assert.deepEqual(await confirmSigned(seller,order.id),a);
+    const oldSellerOrder = await createOrder(true,[che]);
+    await saveSignature(seller,signatureB);
+    const oldSellerAck = await confirm(seller,oldSellerOrder.id);
+    assert.equal(oldSellerAck.acknowledged_signature_png_snapshot,null);
+    assert.deepEqual(await confirmSigned(seller,oldSellerOrder.id),oldSellerAck);
+    const unsignedSellerOrder = await createOrder(true,[che]);
+    await rpc(seller,'select ci_clear_my_signature() result',[]);
+    assert.equal((await confirmSigned(seller,unsignedSellerOrder.id)).acknowledged_signature_png_snapshot,null);
+    await assert.rejects(actor(seller,c=>c.query('update ci_purchase_orders set acknowledged_signature_png_snapshot=$1 where id=$2',[signatureA,order.id])),/permission denied/);
     assert.deepEqual((await snapshot(seller,order.id)).rows[0],unsigned);
     assert.equal(await eligible(seller,order.id),false);
     const after = await actor(admin,c=>c.query('select * from ci_purchase_order_lines where purchase_order_id=$1 order by id',[order.id]));
@@ -165,6 +183,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const verification = await connect();
     try {
       assert.equal((await verification.query("select has_function_privilege('anon','public.ci_confirm_purchase_order_as_seller(uuid)','EXECUTE') allowed")).rows[0].allowed,false);
+      await assert.rejects(verification.query('update ci_purchase_orders set acknowledged_signature_png_snapshot=null where id=$1',[order.id]),/CI_PO_SELLER_SNAPSHOT_IMMUTABLE/);
+      assert.equal((await verification.query("select has_function_privilege('anon','public.ci_confirm_purchase_order_as_seller_signed(uuid)','EXECUTE') allowed")).rows[0].allowed,false);
       await verification.query('update ci_user_profiles set active=false where user_id=$1',[seller2]);
     } finally { await verification.end(); }
     assert.equal(await eligible(seller2,other.id),false);
