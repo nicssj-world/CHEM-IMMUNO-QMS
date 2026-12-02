@@ -4,8 +4,6 @@ import { useId, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { searchReagents, type SearchableReagent } from '@/lib/reagent-search';
 
-const MAX_RESULTS = 12;
-
 export function InvoiceReagentPicker({ products, value, onChange, label = 'น้ำยา', placeholder = 'พิมพ์รหัสหรือชื่อน้ำยา เช่น 002, TSH', hint = 'ค้นหาแบบบางส่วนได้ทันที ไม่ต้องพิมพ์เต็มรหัสหรือชื่อ · เลือกผลลัพธ์เพื่อเพิ่มน้ำยา', disabled = false }: {
   products: SearchableReagent[];
   value: string;
@@ -21,7 +19,7 @@ export function InvoiceReagentPicker({ products, value, onChange, label = 'น�
   const [highlighted, setHighlighted] = useState(0);
   const selected = useMemo(() => products.find(p => p.id === value), [products, value]);
   const matches = useMemo(() => searchReagents(products, query), [products, query]);
-  const options = matches.slice(0, MAX_RESULTS);
+  const options = matches;
   const showResults = expanded && query.trim().length > 0;
 
   function choose(id: string) {
@@ -82,6 +80,7 @@ export function InvoiceReagentPicker({ products, value, onChange, label = 'น�
           <X size={18} aria-hidden />
         </button>}
       </div>
+      {showResults && <p className="mt-1 text-xs muted" role="status">พบ {matches.length} รายการ</p>}
       {showResults && <div id={id + '-options'} role="listbox" aria-label="ผลค้นหาน้ำยา"
         className="mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-field-line bg-white shadow-md">
         {options.map((product,index) => <button id={id + '-option-' + index} role="option"
@@ -93,7 +92,7 @@ export function InvoiceReagentPicker({ products, value, onChange, label = 'น�
           <span className="block text-sm muted break-words">{product.display_name}</span>
         </button>)}
         {matches.length === 0 && <p className="p-3 text-sm muted">ไม่พบน้ำยาที่ตรงกับคำค้นหาในรายการ</p>}
-        {matches.length > MAX_RESULTS && <p className="p-3 text-xs muted">พบ {matches.length} รายการ · แสดง {MAX_RESULTS} รายการแรก พิมพ์เพิ่มเพื่อกรองให้แคบลง</p>}
+        
       </div>}
     </div>
     <p className="muted text-xs">{hint}</p>

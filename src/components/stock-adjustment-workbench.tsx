@@ -5,6 +5,7 @@ import { ScanLine } from 'lucide-react';
 import { adjustStock, getAdjustmentLotOptions } from '@/app/actions/inventory';
 import { resolveProductScan } from '@/app/actions/scanner';
 import { userMessage } from '@/lib/messages';
+import { searchReagents } from '@/lib/reagent-search';
 import { BarcodeScanner, type ScanFeedback } from './barcode-scanner';
 import { ConfirmForm } from './confirm-form';
 import { IntegerQuantityInput } from './integer-quantity-input';
@@ -56,13 +57,7 @@ export function StockAdjustmentWorkbench({
   const productById = useMemo(() => new Map(products.map(product => [product.id, product])), [products]);
   const locationById = useMemo(() => new Map(locations.map(location => [location.id, location])), [locations]);
   const product = productById.get(productId);
-  const pickerMatches = useMemo(() => {
-    const terms = productSearch.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    return products.filter(item => {
-      const searchable = (item.product_code + ' ' + item.display_name).toLocaleLowerCase();
-      return terms.every(term => searchable.includes(term));
-    }).slice(0, 60);
-  }, [products, productSearch]);
+  const pickerMatches = useMemo(() => productSearch.trim() ? searchReagents(products, productSearch) : products, [products, productSearch]);
   const activeWarehouseId = product?.warehouse_id ?? warehouseId;
   const activeWarehouseCode = product?.product_code.startsWith('IMM-') ? 'IMM' : product?.product_code.startsWith('CHE-') ? 'CHE' : warehouseCode;
   const sameNumberOptions = lotNumber ? options.filter(option => option.lot_number === lotNumber) : [];
@@ -305,7 +300,7 @@ export function StockAdjustmentWorkbench({
                 onClick={() => chooseProduct(item.id)}
               ><span className="font-semibold">{item.product_code}</span><span className="ml-1">· {item.display_name}</span></button>)}
               {!pickerMatches.length && <p className="p-3 text-sm text-slate-600">ไม่พบน้ำยาที่ตรงกับคำค้น · ลองค้นหารหัสอื่นหรือสแกน Barcode</p>}
-              {pickerMatches.length === 60 && <p className="border-t border-slate-100 p-2 text-center text-xs text-slate-600">แสดงสูงสุด 60 รายการ · พิมพ์เพิ่มเพื่อค้นหาให้แคบลง</p>}
+              
             </div>}
           </div>
           <button type="button" className="button secondary min-h-11 shrink-0" aria-expanded={showScanner} aria-label={showScanner ? 'ปิดเครื่องสแกนน้ำยา' : 'สแกน Barcode เพื่อเลือกน้ำยา'} disabled={busy} onClick={() => { setPickerOpen(false); setShowScanner(value => !value); }}>

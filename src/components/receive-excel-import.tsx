@@ -177,7 +177,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
       {issues.map(item => {
         const q = (search[item.key] ?? '').trim().toLocaleLowerCase();
         const choices = products.filter(p =>
-          (p.product_code + ' ' + p.display_name).toLocaleLowerCase().includes(q)).slice(0, 35);
+          (p.product_code + ' ' + p.display_name).toLocaleLowerCase().includes(q));
         if (selected[item.key] && !choices.some(p => p.id === selected[item.key])) {
           const picked = products.find(p => p.id === selected[item.key]);
           if (picked) choices.unshift(picked);

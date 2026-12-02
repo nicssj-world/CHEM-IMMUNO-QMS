@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ClipboardPlus } from 'lucide-react';
 import { SearchInput } from './search-input';
+import { searchReagents } from '@/lib/reagent-search';
 import { ConfirmDialog } from './confirm-dialog';
 import { createCountRound } from '@/app/actions/stock-counts';
 import { normalizeSearch, scopeLineCount, type CountScopeType, type ScopeBalance } from '@/lib/stock-count';
@@ -42,7 +43,7 @@ export function CountCreateForm({ balances, locations, products, groups, openRou
   const lineCount = scopeLineCount(balances, { type: scope, warehouseId, locationIds, productIds }, locations, products);
   const needle = normalizeSearch(search);
   const filteredLocations = locationOptions.filter(l => !needle || normalizeSearch(`${l.code} ${l.name}`).includes(needle));
-  const filteredProducts = products.filter(p => !needle || needle.split(' ').every(part => normalizeSearch(`${p.product_code} ${p.display_name}`).includes(part))).slice(0, 200);
+  const filteredProducts = search.trim() ? searchReagents(products, search) : products;
   const toggle = (list: string[], set: (value: string[]) => void, id: string) => set(list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
 
   async function submit(allowParallel: boolean) {

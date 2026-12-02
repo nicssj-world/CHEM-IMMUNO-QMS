@@ -50,7 +50,7 @@ export function PoTemplateEditor({ templateId, initialName, initialProductIds, u
 
   return <section className="surface p-4 sm:p-5 grid gap-4">
     <label className="field">ชื่อ Template<input className="input" value={name} maxLength={120} disabled={!editable} onChange={event => setName(event.target.value)} placeholder="เช่น น้ำยา Clinical Chemistry" /></label>
-    {editable && <PoProductSearch templateMode products={products} chosen={chosen} onAdd={id => setIds(old => old.includes(id) ? old : [...old, id])} />}
+    {editable && <PoProductSearch products={products} chosen={chosen} onAdd={id => setIds(old => old.includes(id) ? old : [...old, id])} />}
     <div className="grid gap-1">
       <p className="text-sm font-semibold">รายการน้ำยา ({ids.length + readOnlyProductIds.length})</p>
       <ul className="grid divide-y divide-[var(--line)] rounded-xl border border-line">

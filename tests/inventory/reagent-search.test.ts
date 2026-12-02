@@ -37,3 +37,13 @@ test('matching product codes are ranked before substring-only name matches', () 
   ];
   assert.deepEqual(searchReagents(rows,'imm').map(x=>x.id), ['b','a']);
 });
+
+test('all matching reagents remain searchable past legacy picker limits', () => {
+  const rows = Array.from({length: 251}, (_, i) => ({
+    id: String(i), product_code: 'CHE-'+String(i).padStart(4,'0'), display_name: 'Synthetic reagent'
+  }));
+  const matches = searchReagents(rows,'CHE');
+  assert.equal(matches.length,251);
+  assert.equal(matches.at(-1)?.id,'250');
+  assert.equal(searchReagents(rows,'CHE0250')[0]?.id,'250');
+});
