@@ -318,3 +318,23 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .report-page .mobile-card-list { display: none !important; }
   .report-page .table-wrap { overflow: visible; }
 }
+
+/* In-app notification popover; fixed on narrow screens so it never clips. */
+.notification-bell { position: relative; }
+.notification-trigger { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #b9cdd7; border-radius: 10px; background: #fff; color: var(--ink); cursor: pointer; }
+.notification-trigger:hover { background: #eef6f7; }
+.notification-count { position: absolute; right: -4px; top: -5px; min-width: 19px; padding: 1px 4px; border-radius: 999px; border: 2px solid white; background: #a83442; color: white; font-size: .67rem; font-weight: 700; line-height: 1.25; text-align: center; }
+.notification-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(390px,calc(100vw - 32px)); z-index: 45; border: 1px solid var(--line); background: var(--surface); border-radius: 15px; box-shadow: 0 12px 38px rgba(21,48,68,.19); overflow: hidden; }
+.notification-list { max-height: min(400px,55dvh); overflow-y: auto; overscroll-behavior: contain; }
+.notification-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px 15px; color: var(--ink); background: var(--surface); border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; }
+.notification-item:last-child { border-bottom: 0; }
+.notification-unread { background: #eff7fa; }
+.notification-item:hover { background: #e3eff5; }
+.notification-file-icon { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 9px; background: #e4f3eb; color: #16704e; }
+.notification-dot { width: 8px; height: 8px; border-radius: 100%; background: var(--blue); flex-shrink: 0; margin-top: 6px; }
+.notification-read-all, .notification-close { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; color: var(--blue); font-size: .78rem; cursor: pointer; }
+.notification-close { min-width: 44px; color: var(--ink); border-radius: 8px; }
+.notification-read-all:disabled,.notification-close:disabled,.notification-item:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 800px) {
+  .notification-panel { position: fixed; top: 70px; left: 12px; right: 12px; width: auto; max-width: 480px; margin-left: auto; }
+}
