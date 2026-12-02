@@ -420,7 +420,7 @@ export function ReceivingWizard({vendors,products,locations,initialDraft,recentI
       </div>)}
   </div>;
 
-  return <div className="grid gap-5 max-w-[1100px]">
+  return <div className="workspace-content grid gap-5 max-w-[1100px]">
     <header className="grid gap-3">
       <div><p className="eyebrow mb-1">Receiving Wizard</p><h1 className="page-title">รับน้ำยาเข้าคลัง</h1></div>
       <nav aria-label="ขั้นตอนการรับน้ำยา" className="grid grid-cols-4 gap-2">
