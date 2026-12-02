@@ -17,7 +17,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
   if (!client) return fail(503,'ระบบจัดเก็บไฟล์ยังไม่พร้อม');
   const permission=await client.rpc('ci_po_delivery_access',{p_id:id,p_upload:true});
   if (permission.error) return fail(503,'ตรวจสอบสิทธิ์ไม่สำเร็จ กรุณาลองใหม่');
-  if (permission.data!==true) return fail(403,'เฉพาะผู้แทนที่ยืนยันใบสั่งซื้อแล้วเท่านั้นที่แนบไฟล์ได้');
+  if (permission.data!==true) return fail(403,'เฉพาะผู้แทนที่ยืนยันใบสั่งซื้อหรือ Admin ที่มีสิทธิ์ครบทุกคลังเท่านั้นที่แนบไฟล์ได้หลังยืนยัน');
   if (Number(request.headers.get('content-length')??0)>DELIVERY_LIMIT+65536) return fail(413,'ไฟล์ต้องมีขนาดไม่เกิน 4 MB');
   try {
     const form=await request.formData();

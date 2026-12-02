@@ -17,7 +17,7 @@ const signatureB = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
 const snapshotMigration = '20261201110000_ci_po_signature_snapshot.sql';
 const reviseMigration = '20261202103200_ci_po_revision_before_seller.sql';
 const supervisorMigration = '20261202104500_ci_po_supervisor_revision.sql';
-const admin2 = randomUUID(), supervisor = randomUUID(), limitedSupervisor = randomUUID(), otherStaff = randomUUID();
+const admin2 = randomUUID(), supervisor = randomUUID(), limitedSupervisor = randomUUID(), limitedAdmin = randomUUID(), otherStaff = randomUUID();
 async function connect(url = dbUrl.toString()) {
   const c = new Client({ connectionString: url }); await c.connect(); return c;
 }
@@ -42,7 +42,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     try {
       await c.query(await readFile('tests/db/bootstrap.sql','utf8'));
       // Exercise the exact storage RLS policies in disposable SQL, not the remote Storage API.
-      await c.query("create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text); alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,update,delete on storage.objects to authenticated;");
+      await c.query("create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id text default auth.uid()::text); alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,update,delete on storage.objects to authenticated;");
       for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql') && n !== snapshotMigration && n !== reviseMigration && n !== supervisorMigration).sort())
         await c.query(await readFile(path.join('supabase/migrations',name),'utf8'));
       for (const [id,ephis,display,role,warehouses] of [
@@ -50,6 +50,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
         [admin2,'admin2','Admin Two','admin',[1,2]],
         [supervisor,'supervisor','Supervisor','supervisor',[1,2]],
         [limitedSupervisor,'limitedsup','CHE Supervisor','supervisor',[1]],
+        [limitedAdmin,'limitedadmin','CHE Admin','admin',[1]],
         [otherStaff,'otherstaff','Other Staff','staff',[1,2]],
         [seller,'seller','Seller One','viewer',[1,2]],
         [seller2,'seller2','Seller Two','viewer',[1,2]],
@@ -184,7 +185,9 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const attach=(u:string)=>actor(u,c=>c.query("insert into storage.objects(bucket_id,name) values('ci-po-delivery-excel',$1)",[objectName]));
     const readAttachments=(u:string)=>actor(u,c=>c.query("select name from storage.objects where bucket_id='ci-po-delivery-excel' and name=$1",[objectName]));
     assert.equal(await deliveryAccess(seller,order.id,true),false);
+    assert.equal(await deliveryAccess(admin,order.id,true),false);
     await assert.rejects(attach(seller),/row-level security/);
+    await assert.rejects(attach(admin),/row-level security/);
 
     await assert.rejects(confirmSigned(seller,editable.id),/CI_PO_REVISION_CHANGED/);
     await assert.rejects(rpc(seller,'select ci_confirm_purchase_order_as_seller_revision($1,$2) result',[editable.id,0]),/CI_PO_REVISION_CHANGED/);
@@ -209,11 +212,23 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const otherSeller=a.acknowledged_by===seller?seller2:seller;
     assert.equal(await deliveryAccess(a.acknowledged_by,order.id,true),true);
     assert.equal(await deliveryAccess(otherSeller,order.id,true),false);
-    assert.equal(await deliveryAccess(admin,order.id,true),false);
+    assert.equal(await deliveryAccess(admin,order.id,true),true);
+    assert.equal(await deliveryAccess(admin2,order.id,true),true);
+    assert.equal(await deliveryAccess(limitedAdmin,order.id,true),false);
+    assert.equal(await deliveryAccess(supervisor,order.id,true),false);
+    assert.equal(await deliveryAccess(otherStaff,order.id,true),false);
     assert.equal(await deliveryAccess(cheOnly,order.id,false),false);
     await assert.rejects(attach(otherSeller),/row-level security/);
-    await assert.rejects(attach(admin),/row-level security/);
+    await assert.rejects(attach(limitedAdmin),/row-level security/);
+    await assert.rejects(attach(supervisor),/row-level security/);
+    await assert.rejects(attach(otherStaff),/row-level security/);
+    await assert.rejects(actor(admin,c=>c.query("insert into storage.objects(bucket_id,name,owner_id) values('ci-po-delivery-excel',$1,$2)",[objectName,seller])),/row-level security/);
     await attach(a.acknowledged_by);
+    const adminObject=order.id+'/'+randomUUID()+'_YWRtaW4ueGxzeA';
+    await actor(admin,c=>c.query("insert into storage.objects(bucket_id,name) values('ci-po-delivery-excel',$1)",[adminObject]));
+    const uploaded=await rpc<{key:string;uploaderName:string}[]>(admin,'select ci_po_delivery_queue($1,null) result',[order.id]);
+    assert.equal(uploaded.find(x=>x.key===adminObject.split('/')[1])?.uploaderName,'Admin');
+    assert.equal(uploaded.find(x=>x.key===objectName.split('/')[1])?.uploaderName,a.acknowledged_by_name);
     assert.equal((await readAttachments(admin)).rowCount,1);
     assert.equal((await readAttachments(a.acknowledged_by)).rowCount,1);
     assert.equal((await readAttachments(cheOnly)).rowCount,0);
@@ -243,6 +258,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     await assert.rejects(confirm(seller,other.id),/CI_ACCESS_DENIED/);
     await rpc(admin,'select ci_cancel_purchase_order($1) result',[order.id]);
     assert.equal(await deliveryAccess(a.acknowledged_by,order.id,true),false);
+    assert.equal(await deliveryAccess(admin,order.id,true),false);
     assert.equal((await readAttachments(admin)).rowCount,1);
     await assert.rejects(confirm(seller2,order.id),/CI_PO_SELLER_NOT_ORDERED/);
     const history = await actor(admin,c=>c.query('select status,acknowledged_by,acknowledged_by_name,acknowledged_at from ci_purchase_orders where id=$1',[order.id]));
@@ -260,7 +276,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const receivingLoc=await rpc<string>(admin,'select ci_create_location_v2($1::jsonb) result',[JSON.stringify({warehouse_id:1,code:'PO-DELIVERY-QA',name:'Delivery QA shelf',location_type:'refrigerator'})]);
     const fileKey=randomUUID()+'_ZGVsaXZlcnkueGxzeA',secondKey=randomUUID()+'_ZGVsaXZlcnkueGxzeA';
     const putFile=(key:string)=>actor(seller2,c=>c.query("insert into storage.objects(bucket_id,name) values('ci-po-delivery-excel',$1)",[receivingOrder.id+'/'+key]));
-    await putFile(fileKey);await putFile(secondKey);
+    await putFile(fileKey);
+    await actor(admin,c=>c.query("insert into storage.objects(bucket_id,name) values('ci-po-delivery-excel',$1)",[receivingOrder.id+'/'+secondKey]));
     const receiptLines=[{id:randomUUID(),productId:che,orderedQuantity:'1',packages:[{id:randomUUID(),quantity:'1',lot:'PO-DELIVERY-LOT',expiry:'2028-12-31',locationId:receivingLoc}]}];
     const assessment={correct_product:true,correct_quantity:true,packaging_ok:true,temperature_required:false,temperature_ok:null,shelf_life_ok:null,documentation_complete:true,delivery_discrepancy:false,has_complaint:false,reason_codes:[],other_reason_detail:null,notes:null};
     const claim=(u:string,key:string)=>rpc<{id:string;existingInvoice:boolean;existingDraft:boolean}>(u,'select ci_po_claim_delivery($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) result',[receivingOrder.id,key,receivingVendor,'PO-DELIVERY-BILL','2026-12-02',JSON.stringify(receiptLines),JSON.stringify(assessment)]);
