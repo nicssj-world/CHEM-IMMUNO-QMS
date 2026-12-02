@@ -99,7 +99,7 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
       <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{confirmedAt ? 'ผู้แทนขายยืนยันแล้ว' : 'การยืนยันของผู้แทนขาย'}</h3><span className={'badge ' + (confirmedAt ? '!bg-emerald-50 !text-emerald-800' : '!bg-amber-50 !text-amber-800')}>{confirmedAt ? 'ยืนยันแล้ว' : 'รอยืนยัน'}</span></div>
       {confirmedAt && <p className="text-sm"><span>ผู้ยืนยัน: {confirmedName}</span><span className="block muted">{formatThaiDateTime(confirmedAt)}</span></p>}
     </section>}
-    {confirmedAt && delivery && <PoDeliveryFiles orderId={header.id} delivery={delivery} uploaderName={confirmedName} />}
+    {confirmedAt && delivery && <PoDeliveryFiles orderId={header.id} delivery={delivery} />}
     {received&&<PoReceivingProgress lines={lines} received={received}/>}
     <article className="po-document surface min-w-0 p-5 sm:p-8 grid gap-5">
       <header className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start border-b border-line pb-4">

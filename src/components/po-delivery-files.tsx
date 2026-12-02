@@ -8,7 +8,7 @@ import { formatThaiDateTime } from '@/lib/format';
 import { deliveryReceiptLabel } from '@/lib/po-delivery';
 import { DeliveryReceiptAction } from './po-delivery-queue';
 
-export function PoDeliveryFiles({orderId, delivery, uploaderName}:{orderId:string;delivery:DeliveryFiles;uploaderName:string|null}) {
+export function PoDeliveryFiles({orderId, delivery}:{orderId:string;delivery:DeliveryFiles}) {
   const router=useRouter();
   const input=useRef<HTMLInputElement>(null);
   const [file,setFile]=useState<File|null>(null);
@@ -40,11 +40,12 @@ export function PoDeliveryFiles({orderId, delivery, uploaderName}:{orderId:strin
     <h3 className="font-semibold flex items-center gap-2"><FileSpreadsheet size={18} aria-hidden /> ใบส่งของ (Excel)</h3>
     {delivery.error && <p className="error" role="alert">โหลดใบส่งของไม่สำเร็จ · กรุณาโหลดหน้าใหม่</p>}
     {!delivery.error && !delivery.files.length && <p className="muted text-sm">ยังไม่มีไฟล์ใบส่งของ</p>}
+    {!delivery.error&&!delivery.canUpload&&<p className="muted text-xs">แนบไฟล์ได้โดยผู้แทนที่ยืนยันใบสั่งซื้อ หรือ Admin ที่ดูแลครบทุกคลังของใบสั่งซื้อ (หลังยืนยันและก่อนยกเลิก)</p>}
     {delivery.receiptError&&<p className="error text-sm" role="alert">อ่านสถานะรับเข้าไม่สำเร็จ</p>}
     {delivery.files.map(item=>{const receipt=delivery.receipts?.find(r=>r.key===item.key);return <div key={item.key} className="border border-line rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm break-all">{item.filename}</p>
-        <p className="muted text-xs">{uploaderName && uploaderName+' · '}{formatThaiDateTime(item.uploadedAt)}{item.size!==null?' · '+Math.max(1,Math.round(item.size/1024))+' KB':''}</p>
+        <p className="muted text-xs">{receipt?.uploaderName?'ผู้แนบ: '+receipt.uploaderName+' · ':''}{formatThaiDateTime(item.uploadedAt)}{item.size!==null?' · '+Math.max(1,Math.round(item.size/1024))+' KB':''}</p>
               {receipt&&<p className="text-sm">{deliveryReceiptLabel(receipt)}</p>}
       </div>
       <a className="button secondary min-h-11 shrink-0" href={endpoint+'?file='+encodeURIComponent(item.key)}><Download size={16} aria-hidden /> ดาวน์โหลด</a>
