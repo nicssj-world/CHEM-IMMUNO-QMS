@@ -11,9 +11,10 @@ export function NotificationBell() {
   const router=useRouter(),pathname=usePathname();
   const [inbox,setInbox]=useState<NotificationInbox>(EMPTY_INBOX);
   const [open,setOpen]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[offset,setOffset]=useState(0);
+  const [live,setLive]=useState(false);
   const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
   const request=useRef<AbortController|null>(null),activeOffset=useRef(0);
-  const refresh=useCallback(async(nextOffset=activeOffset.current)=>{
+  const refresh=useCallback(async(nextOffset=activeOffset.current):Promise<void>=>{
     request.current?.abort();
     const controller=new AbortController();
     request.current=controller;
@@ -44,7 +45,7 @@ export function NotificationBell() {
     let disposed=false;
     const channel=client.channel(topic,{config:{private:true}})
       .on('broadcast',{event:'changed'},()=>{if(!disposed)void refresh();})
-      .subscribe(status=>{if(!disposed&&status==='SUBSCRIBED')void refresh();});
+      .subscribe(status=>{if(disposed)return;setLive(status==='SUBSCRIBED');if(status==='SUBSCRIBED')void refresh();});
     return ()=>{disposed=true;void client.removeChannel(channel);};
   },[inbox.topic,refresh]);
   useEffect(()=>{
@@ -79,6 +80,7 @@ export function NotificationBell() {
           <button type="button" className="notification-close" aria-label="ปิดการแจ้งเตือน" onClick={()=>{setOpen(false);trigger.current?.focus();}}><X size={19} aria-hidden/></button>
         </div>
       </div>
+      {!live&&inbox.topic&&<p className="muted text-xs px-4 py-2 border-b border-line">ยังไม่ได้เชื่อมต่อการแจ้งเตือนทันที · โหลดรายการใหม่เมื่อเปิดกระดิ่ง</p>}
       {error&&<div className="p-3"><p className="error text-sm" role="alert">{error}</p><button type="button" className="button secondary text-sm mt-2" onClick={()=>void refresh()}>ลองใหม่</button></div>}
       <div className="notification-list">
         {inbox.items.map(item=><button type="button" key={item.id} className={'notification-item '+(!item.readAt?'notification-unread':'')} disabled={busy} onClick={()=>void mark(item.id,item)}>
@@ -87,7 +89,7 @@ export function NotificationBell() {
             <span className="font-semibold text-sm">ได้รับใบส่งของใหม่</span>
             <span className="text-sm break-words">{item.actorName??'ผู้แนบไฟล์'} · {item.poNumber}</span>
             <span className="muted text-xs break-all">{item.filename}</span>
-            <span className="flex flex-wrap justify-between items-center gap-1"><span className="muted text-xs">{formatThaiDateTime(item.createdAt)}</span><span className="text-xs font-semibold text-[var(--blue)]">{notificationStatusLabels[item.status]}</span></span>
+            <span className="flex flex-wrap justify-between items-center gap-1"><span className="muted text-xs">{formatThaiDateTime(item.createdAt)}</span><span className="text-xs font-semibold text-[var(--blue)]">{notificationStatusLabels[item.status]} <ChevronRight size={12} className="inline" aria-hidden/></span></span>
           </span>
           {!item.readAt&&<span className="notification-dot" aria-label="ยังไม่ได้อ่าน"/>}
         </button>)}

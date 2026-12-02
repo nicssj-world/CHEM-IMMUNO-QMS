@@ -43,6 +43,9 @@ test('seller confirmation: authorization, first writer, revocation, history and 
       await c.query(await readFile('tests/db/bootstrap.sql','utf8'));
       // Exercise the exact storage RLS policies in disposable SQL, not the remote Storage API.
       await c.query("create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id text default auth.uid()::text); alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,update,delete on storage.objects to authenticated;");
+      // Disposable stand-in exercises the exact private-channel RLS predicate and
+      // recorded wake events; production transport is verified separately.
+      await c.query("create schema realtime; create table realtime.messages(topic text not null,extension text not null,payload jsonb,event text,private boolean); alter table realtime.messages enable row level security; grant usage on schema realtime to anon,authenticated; grant select,insert on realtime.messages to anon,authenticated; create function realtime.topic() returns text language sql stable as $$select nullif(current_setting('realtime.topic',true),'')$$; create function realtime.send(payload jsonb,event text,topic text,private boolean) returns void language sql as $$insert into realtime.messages(topic,extension,payload,event,private) values($3,'broadcast',$1,$2,$4)$$;");
       for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql') && n !== snapshotMigration && n !== reviseMigration && n !== supervisorMigration).sort())
         await c.query(await readFile(path.join('supabase/migrations',name),'utf8'));
       for (const [id,ephis,display,role,warehouses] of [
@@ -223,6 +226,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     await assert.rejects(attach(supervisor),/row-level security/);
     await assert.rejects(attach(otherStaff),/row-level security/);
     await assert.rejects(actor(admin,c=>c.query("insert into storage.objects(bucket_id,name,owner_id) values('ci-po-delivery-excel',$1,$2)",[objectName,seller])),/row-level security/);
+    const preInbox=await rpc<{topic:string;unread:number}>(admin,'select ci_notification_inbox(0) result',[]);
+    assert.equal(preInbox.unread,0);
     await attach(a.acknowledged_by);
     type Notice={id:string;fileKey:string;poId:string;actorName:string;readAt:string|null;status:string};
     type Inbox={topic:string|null;total:number;unread:number;items:Notice[]};
@@ -234,6 +239,25 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     assert.equal(adminInbox.items[0].actorName,a.acknowledged_by_name);
     assert.equal(adminInbox.items[0].status,'pending');
     assert.match(adminInbox.topic??'',/^ci-notify:/);
+    assert.equal(adminInbox.topic,preInbox.topic);
+    const wakeQA=await connect();
+    try {
+      await wakeQA.query('begin');
+      await wakeQA.query('set local role anon');
+      await wakeQA.query("select set_config('realtime.topic',$1,true)",[adminInbox.topic]);
+      const wake=await wakeQA.query('select event,payload,private from realtime.messages');
+      assert.deepEqual(wake.rows,[{event:'changed',payload:{},private:true}]);
+      await wakeQA.query("select set_config('realtime.topic','ci-notify:unknown',true)");
+      assert.equal((await wakeQA.query('select * from realtime.messages')).rowCount,0);
+      await wakeQA.query('rollback');
+    } finally {await wakeQA.end();}
+    const noAnonymous=await connect();
+    try {
+      await noAnonymous.query('begin');
+      await noAnonymous.query('set local role anon');
+      await assert.rejects(noAnonymous.query('select public.ci_notification_inbox(0)'),/permission denied/);
+      await noAnonymous.query('rollback');
+    } finally {await noAnonymous.end();}
     assert.equal((await inbox(supervisor)).unread,1);
     assert.equal((await inbox(otherStaff)).unread,1);
     assert.equal((await inbox(limitedAdmin)).unread,0);
