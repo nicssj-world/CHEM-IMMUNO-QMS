@@ -22,7 +22,7 @@ export function VendorActiveControl({ vendorId, active }: { vendorId: string; ac
     });
   }
 
-  if (!open) return <button type="button" className={`button ${active ? 'secondary' : ''}`} onClick={() => setOpen(true)}>{active ? 'ปิดการใช้งาน' : 'เปิดใช้งานอีกครั้ง'}</button>;
+  if (!open) return <button type="button" className={`button ${active ? 'danger-outline' : ''}`} onClick={() => setOpen(true)}>{active ? 'ปิดการใช้งาน' : 'เปิดใช้งานอีกครั้ง'}</button>;
   return <div className="surface p-4 grid gap-3 w-full max-w-md" role="group" aria-label={active ? 'ยืนยันปิดการใช้งานผู้ขาย' : 'ยืนยันเปิดใช้งานผู้ขายอีกครั้ง'}>
     <strong>{active ? 'ยืนยันปิดการใช้งานผู้ขาย' : 'ยืนยันเปิดใช้งานผู้ขายอีกครั้ง'}</strong>
     <p className="muted text-sm">{active ? 'ผู้ขายที่ปิดการใช้งานจะไม่ถูกเลือกใน Invoice ใหม่ ประวัติเดิมยังอยู่ครบ' : 'ผู้ขายจะกลับมาเลือกได้ใน Invoice ใหม่'}</p>
