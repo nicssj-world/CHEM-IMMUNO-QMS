@@ -19,11 +19,18 @@ export function NotificationBell() {
     const controller=new AbortController();
     request.current=controller;
     try {
-      const res=await fetch('/api/notifications?offset='+nextOffset,{cache:'no-store',signal:controller.signal});
-      if(!res.ok) throw new Error('load');
-      const data=await res.json() as NotificationInbox;
+      const load=async(pageOffset:number)=>{
+        const res=await fetch('/api/notifications?offset='+pageOffset,{cache:'no-store',signal:controller.signal});
+        if(!res.ok) throw new Error('load');
+        return await res.json() as NotificationInbox;
+      };
+      let data=await load(nextOffset);
       if(controller.signal.aborted)return;
-      if(nextOffset>0&&data.items.length===0){activeOffset.current=0;setOffset(0);void refresh(0);return;}
+      if(nextOffset>0&&data.items.length===0){
+        nextOffset=0;
+        data=await load(0);
+        if(controller.signal.aborted)return;
+      }
       activeOffset.current=nextOffset;setOffset(nextOffset);setInbox(data);setError('');
     } catch {
       if(!controller.signal.aborted)setError('โหลดการแจ้งเตือนไม่สำเร็จ กรุณาลองใหม่');
