@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAccess, canSupervise } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { readAll } from '@/lib/stock-count-data';
 import { updateProduct, saveIdentifier, deleteIdentifier, deleteRelation, savePlatform, deletePlatform, deleteProduct } from '@/app/actions/products';
 import { RelationEditor } from '@/components/relation-editor';
 import { ConfirmForm } from '@/components/confirm-form';
@@ -52,7 +53,7 @@ export default async function ProductDetailPage({ params, searchParams }: { para
     client.from('ci_product_relations').select('id,source_product_id,target_product_id,relation_type,note,source_text,source_kind,source_review_id').eq('source_product_id',id).order('relation_type'),
     client.from('ci_product_platforms').select('id,platform_id,source_text,source_kind,source_review_id,ci_platforms(platform_key,display_name)').eq('product_id',id),
     client.from('ci_stock_balances').select('lot_id,lot_number,expiry_date,location_id,balance').eq('product_id',id).gt('balance',0).order('expiry_date'),
-    client.from('ci_products').select('id,product_code,display_name,product_type').eq('warehouse_id',warehouse.id).eq('active',true).order('product_code').limit(250),
+    readAll<{id:string;product_code:string;display_name:string;product_type:string}>((from,to) => client.from('ci_products').select('id,product_code,display_name,product_type',{count:'exact'}).eq('warehouse_id',warehouse.id).eq('active',true).order('product_code').order('id').range(from,to)),
     client.from('ci_platforms').select('id,platform_key,display_name').eq('warehouse_id',warehouse.id).order('display_name'),
     client.from('ci_reorder_status').select('mode,usable_stock,rop,suggested_order,missing_reason').eq('product_id',id).maybeSingle(),
     client.from('ci_locations').select('id,code,name,parent_location_id,active').limit(500),

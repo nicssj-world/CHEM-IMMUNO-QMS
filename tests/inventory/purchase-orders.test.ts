@@ -66,3 +66,16 @@ test('template edits submit only writable warehouse rows and preserve read-only 
   assert.deepEqual(splitTemplateProducts(['2', '1', '3'], [reagent(1), reagent(2, true, 2)], [1]), { editableIds: ['1'], readOnlyIds: ['2', '3'] });
   assert.deepEqual(splitTemplateProducts(['2', '1'], [reagent(1), reagent(2, true, 2)], [1, 2]), { editableIds: ['2', '1'], readOnlyIds: [] });
 });
+
+test('PO search keeps later matches visible when the first 85 products are selected', () => {
+  const products = Array.from({ length: 250 }, (_, i) => reagent(i));
+  const chosen = new Set(products.slice(0, 85).map(p => p.id));
+  const matches = searchTemplateProducts(products, chosen, 'CHE');
+  assert.equal(matches.length, 165);
+  assert.equal(matches[0].id, '85');
+  assert.equal(matches.at(-1)?.id, '249');
+  chosen.add('249');
+  assert.equal(searchTemplateProducts(products, chosen, 'CHE').length, 164);
+  chosen.delete('249');
+  assert.ok(searchTemplateProducts(products, chosen, 'CHE').some(p => p.id === '249'));
+});

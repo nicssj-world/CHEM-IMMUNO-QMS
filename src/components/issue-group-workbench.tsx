@@ -8,6 +8,7 @@ import { resolveProductScan } from '@/app/actions/scanner';
 import { scanBatchFields } from '@/lib/barcode';
 import { createIssueGroup, deleteIssueGroup } from '@/app/actions/issue-groups';
 import { SearchInput } from './search-input';
+import { searchReagents } from '@/lib/reagent-search';
 import Link from 'next/link';
 import { mergeIssueLine, type IssueCartLine } from '@/lib/issue-cart';
 import { IssuePrepareCatalog, type IssueWarehouse } from './issue-prepare-catalog';
@@ -44,7 +45,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
  const lots=candidates.filter(x=>x.product_id===chosen).sort((a,b)=>a.expiry_date.localeCompare(b.expiry_date)||a.lot_number.localeCompare(b.lot_number));
  const selected=lots.find(x=>x.lot_id+':'+x.location_id===choice);
  const isFefo=Boolean(selected&&lots[0]?.lot_id===selected.lot_id);
- const filtered=products.filter(p=>[p.product_code,p.display_name].some(s=>s.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))).slice(0,search.trim()?30:10);
+ const filtered=searchReagents(products,search);
  const units=lines.reduce((s,x)=>s+x.quantity,0);
  const groupedSelected=new Map<string,IssueCartLine[]>();
  if(mode==='prepare')for(const line of lines){

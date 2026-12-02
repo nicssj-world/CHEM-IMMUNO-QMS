@@ -545,6 +545,39 @@ test('local authenticated inventory flows, responsive surfaces, CSP, photo evide
   expect(shellMetrics.asideLeft, 'the sidebar begins at the left edge of the viewport').toBe(0);
   expect(shellMetrics.viewportWidth - shellMetrics.mainRight, 'Main is not stranded by a leftover centered max-width').toBeLessThan(2);
 
+  // Every protected work page, including child workspaces, must fill the same
+  // content area at desktop and notebook sizes rather than cap its own width.
+  const fullWidthRoutes = [
+    '/stock?warehouse=CHE', '/products', '/receive?warehouse=CHE',
+    '/receive?invoice='+invoice.data, '/issue', '/issue?mode=batch',
+    '/issue?mode=prepare', '/admin/users', '/counts', '/locations?warehouse=CHE',
+    '/adjust', '/transfer', '/dispose', '/morning-talk', '/account', '/scan',
+    '/vendors', '/purchase-orders/history',
+  ];
+  for (const width of [1920, 1280, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of fullWidthRoutes) {
+      await page.goto(route);
+      await expect(page.locator('#main')).toBeVisible();
+      // Some full-width lists use a div instead of a main (e.g. PO history).
+      const workspaces = page.locator('#main :is(main, .workspace-content)');
+      const boxes = await workspaces.evaluateAll(nodes => {
+        const area = document.querySelector('#main')!.getBoundingClientRect();
+        return nodes.filter(node => node.getBoundingClientRect().width > 0).map(node => {
+          const rect = node.getBoundingClientRect();
+          return { left: Math.abs(rect.left-area.left), right: Math.abs(rect.right-area.right) };
+        });
+      });
+      if (!route.startsWith('/purchase-orders')) expect(boxes.length, route).toBeGreaterThan(0);
+      for (const box of boxes) {
+        expect(box.left, route+' left edge at '+width).toBeLessThanOrEqual(2);
+        expect(box.right, route+' right edge at '+width).toBeLessThanOrEqual(2);
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth-innerWidth);
+      expect(overflow, route+' horizontal overflow at '+width).toBeLessThanOrEqual(2);
+    }
+  }
+
   // Narrow screens: the bottom navigation prioritizes receiving and issuing; Scan remains in More.
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto('/stock?warehouse=CHE');

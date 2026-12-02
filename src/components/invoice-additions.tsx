@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { PackagePlus, Pencil, Trash2 } from 'lucide-react';
 import { SearchInput } from './search-input';
+import { searchReagents } from '@/lib/reagent-search';
 import { amendInvoice } from '@/app/actions/invoice-additions';
 
 type Product = {id:string;product_code:string;display_name:string;warehouse_id:number};
@@ -28,7 +29,7 @@ export function InvoiceAdditions({invoiceId,invoice,products,lines}:{
  const [busy,startTransition]=useTransition();
  const current=new Map(lines.map(x=>[x.product_id,x]));
  const chosen=products.find(x=>x.id===productId);
- const matches=products.filter(p=>!query.trim()||[p.display_name,p.product_code].some(s=>s.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).slice(0,20);
+ const matches=searchReagents(products,query);
  function addLine(){
   const n=Number(amount);
   if(!chosen||!Number.isSafeInteger(n)||n<1){setError('กรุณาเลือกน้ำยาและกรอกจำนวนเต็มมากกว่า 0');return;}

@@ -90,6 +90,29 @@ test('saved purchase orders render and export across identities and screen sizes
     await expect(tab).toHaveURL(/\/$/);
   }
   await login(page, adminViewer);
+  // 51 real catalog fixtures detect truncation in both PO and shared picker.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/purchase-orders');
+  const poSearch = page.getByLabel('ค้นหาน้ำยาเพื่อเพิ่ม', { exact: true });
+  await poSearch.fill('CHE');
+  const results = page.getByRole('list', { name: 'ผลการค้นหา' });
+  const visibleOptions = results.getByRole('button');
+  const totalMatches = await visibleOptions.count();
+  expect(totalMatches).toBeGreaterThan(50);
+  const last = visibleOptions.last();
+  const lastCode = (await last.locator('span.tabular-nums').innerText()).trim();
+  await last.click();
+  await expect(visibleOptions).toHaveCount(totalMatches - 1);
+  await expect(results.getByText(lastCode, { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'นำ '+lastCode+' ออก', exact: true }).filter({visible:true}).click();
+  await expect(visibleOptions).toHaveCount(totalMatches);
+  await expect(results.getByText(lastCode, { exact: true })).toHaveCount(1);
+  await page.goto('/issue');
+  await page.getByRole('combobox', { name: /เลือกน้ำยา/ }).fill('CHE');
+  const issueOptions = page.getByRole('listbox', { name: 'ผลค้นหาน้ำยา' }).getByRole('option');
+  expect(await issueOptions.count()).toBeGreaterThan(50);
+  await issueOptions.last().click();
+  await expect(page).toHaveURL(/product=/);
   const cases = [
     [1, horizontal], [10, vertical], [20, null], [21, horizontal],
     [21, null], [22, null], [30, vertical], [50, horizontal],

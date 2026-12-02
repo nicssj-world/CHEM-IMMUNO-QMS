@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireAccess, canMutate, canSupervise } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { readAll } from '@/lib/stock-count-data';
 import { ReceiveWorkbench } from '@/components/receive-workbench';
 import { mostRecentReceivedLocations } from '@/lib/recent-receive-location';
 import { canManageVendors } from '@/lib/vendors';
@@ -34,11 +35,12 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
   const client = await createClient();
   const warehouseIds = access.warehouses.filter(w => canMutate(w.role)).map(w => Number(w.id));
   const [productsResult, vendorsResult, locationsResult, invoicesResult] = client ? await Promise.all([
-    client.from('ci_products').select('id,warehouse_id,product_code,display_name,default_location_id').eq('active',true).in('warehouse_id',warehouseIds).order('product_code').limit(1000),
+    warehouseIds.length ? readAll<Product>((from,to) => client.from('ci_products').select('id,warehouse_id,product_code,display_name,default_location_id',{count:'exact'}).eq('active',true).in('warehouse_id',warehouseIds).order('product_code').order('id').range(from,to)) : Promise.resolve({data:[],error:null}),
     client.from('ci_vendors').select('id,name').eq('active',true).order('name').limit(100),
     client.from('ci_locations').select('id,warehouse_id,code,name,parent_location_id').eq('active',true).order('code').limit(1000),
     client.from('ci_invoices').select('id,invoice_number,invoice_date,status,vendor_id,po_number').order('created_at',{ascending:false}).limit(30),
   ]) : [{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+  if (productsResult.error) return <main className="grid gap-4"><h1 className="page-title">รับน้ำยาเข้าคลัง</h1><p className="error" role="alert">โหลดทะเบียนน้ำยาไม่ครบ กรุณาโหลดหน้าใหม่อีกครั้ง</p></main>;
   const products = (productsResult.data ?? []) as Product[];
   const vendors = (vendorsResult.data ?? []) as Vendor[];
   const locationRows = (locationsResult.data ?? []) as (Location & { parent_location_id: string | null })[];

@@ -83,7 +83,7 @@ export function matchesProduct(product: Pick<PoProduct, 'product_code' | 'displa
   return needle.split(' ').every(part => hay.includes(part));
 }
 
-/** Template search includes all matching active products not yet selected. */
+/** PO and template search includes all matching active products not yet selected. */
 export function searchTemplateProducts(products: readonly PoProduct[], chosen: ReadonlySet<string>, query: string) {
   if (!query.trim()) return [];
   return products.filter(p => p.active && !chosen.has(p.id) && matchesProduct(p, query));
