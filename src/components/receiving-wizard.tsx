@@ -606,14 +606,14 @@ export function ReceivingWizard({vendors,products,locations,initialDraft,recentI
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0"><strong>{index+1}. {product?.product_code??'น้ำยา'}</strong>
               <p className="muted text-sm break-words">{product?.display_name??'—'}</p></div>
-            {!isImported&&<button className="button secondary text-[#a83442] shrink-0" disabled={pending} type="button"
+            {!isImported&&<button className="button danger-outline shrink-0" disabled={pending} type="button"
               onClick={()=>setWizardLines(old=>old.filter(item=>item.id!==line.id))}>ลบ</button>}
           </div>
           <div className="grid gap-3">
             {line.packages.map((pkg,lotIndex)=><div key={pkg.id} className="rounded-lg bg-surface-2 p-3 grid gap-3">
               <div className="flex items-center justify-between gap-2">
                 <strong className="text-sm">LOT {lotIndex+1}</strong>
-                {!isImported&&<button type="button" className="button secondary" disabled={line.packages.length<=1 || pending}
+                {!isImported&&<button type="button" className="button danger-outline" disabled={line.packages.length<=1 || pending}
                   onClick={()=>alterLine(line.id,old=>({...old,packages:old.packages.filter(p=>p.id!==pkg.id)}))}>ลบ LOT</button>}
               </div>
               <div className="grid sm:grid-cols-2 gap-3">

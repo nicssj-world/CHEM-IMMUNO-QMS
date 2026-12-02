@@ -76,7 +76,7 @@ export function ReceiptPackageReview({
                   </select>
                 </label>
                 <div className="col-span-2 flex justify-end">
-                  <button className="button secondary min-h-11" type="button" onClick={()=>onRemove(item.id)}>ลบรายการนี้</button>
+                  <button className="button danger-outline min-h-11" type="button" onClick={()=>onRemove(item.id)}>ลบรายการนี้</button>
                 </div>
               </div>
             </details>;
@@ -102,7 +102,7 @@ export function ReceiptPackageReview({
                   <option value="">เลือกตำแหน่ง</option>
                   {options.map(loc=><option key={loc.id} value={loc.id}>{loc.parent_code ? loc.parent_code+' › ' : ''}{loc.code} · {loc.name}</option>)}
                 </select></td>
-                <td className="p-2 pr-3"><button className="button secondary min-h-10" type="button" aria-label={`ลบ LOT ${item.lot}`} onClick={()=>onRemove(item.id)}>ลบ</button></td>
+                <td className="p-2 pr-3"><button className="button danger-outline min-h-10" type="button" aria-label={`ลบ LOT ${item.lot}`} onClick={()=>onRemove(item.id)}>ลบ</button></td>
               </tr>)}
             </tbody>
           </table>

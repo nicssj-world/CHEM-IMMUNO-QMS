@@ -220,7 +220,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
           </div>
           <div className="flex items-center gap-2 shrink-0">
            <span className="font-bold tabular-nums">{line.quantity} ชิ้น</span>
-           <button type="button" className="button secondary min-h-11 min-w-11 p-2"
+           <button type="button" className="button danger-outline min-h-11 min-w-11 p-2"
              aria-label={'ลบ '+line.product_code+' LOT '+line.lot_number+' จาก '+line.location_code}
              onClick={()=>setLines(old=>old.filter(x=>x!==line))}>
              <Trash2 size={17} aria-hidden/>
@@ -234,7 +234,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
        <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong>{i+1}. {l.product_code} · {l.product_name}</strong>
        <p className="muted text-xs">LOT {l.lot_number} · EXP {date(l.expiry_date)} · {l.location_code}</p>
        {l.override_reason&&<p className="text-amber-700 text-xs">ไม่ใช้ FEFO: {l.override_reason}</p>}</div>
-       {!review&&<button type="button" className="button secondary px-2" aria-label={'ลบ '+l.product_code}
+       {!review&&<button type="button" className="button danger-outline px-2" aria-label={'ลบ '+l.product_code}
         onClick={()=>setLines(old=>old.filter(x=>x!==l))}><Trash2 size={18} aria-hidden/></button>}</div>
        {review?<p className="font-bold text-right">{l.quantity} ชิ้น</p>:<label className="flex justify-between gap-3 items-center text-sm">จำนวน
         <input type="number" className="input max-w-32 text-right" min="1" step="1" max={l.balance} value={l.quantity}
@@ -283,7 +283,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
            <span className="ml-2 text-sm muted">{x.status==='picking'?'กำลังหยิบ':'รอหยิบ'}</span>
            <p className="muted text-sm">{x.done_count}/{x.line_count} รายการ · {new Date(x.created_at).toLocaleString('th-TH')}</p>
          </Link>
-         <button type="button" className="min-h-11 min-w-11 px-3 rounded-lg border border-rose-200 text-rose-700 font-semibold flex items-center gap-2 justify-center hover:bg-rose-50"
+         <button type="button" className="min-h-11 min-w-11 px-3 rounded-lg danger-outline font-semibold flex items-center gap-2 justify-center"
            aria-label={'ลบรายการเบิก '+x.id.slice(0,8)} onClick={()=>{setDeleteTarget(x);setDeleteError('');}}>
            <Trash2 size={17} aria-hidden/><span className="hidden sm:inline">ลบ</span>
          </button>

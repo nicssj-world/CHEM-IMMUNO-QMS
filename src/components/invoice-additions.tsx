@@ -85,7 +85,7 @@ export function InvoiceAdditions({invoiceId,invoice,products,lines}:{
      <strong>รอเพิ่ม {additions.length} รายการ</strong>
      {additions.map(x=>{const p=products.find(p=>p.id===x.product_id);return <div key={x.product_id} className="rounded-xl border border-line p-3 flex items-center gap-2 justify-between">
        <div className="min-w-0"><strong className="text-sm">{p?.product_code} · {p?.display_name}</strong><p className="muted text-xs">เพิ่มอีก {x.quantity} หน่วย</p></div>
-       <button className="button secondary px-2" type="button" onClick={()=>setAdditions(old=>old.filter(y=>y.product_id!==x.product_id))} aria-label="ลบรายการ"><Trash2 size={17}/></button>
+       <button className="button danger-outline px-2" type="button" onClick={()=>setAdditions(old=>old.filter(y=>y.product_id!==x.product_id))} aria-label="ลบรายการ"><Trash2 size={17}/></button>
       </div>})}
     </div>}
    <p className="muted text-sm">เมื่อบันทึกแล้ว Invoice จะเปิดให้รับเข้าเพิ่มเติมด้วยขั้นตอนรับเข้าเดิม และไม่ปรับ Stock จนกว่าจะยืนยันรับสินค้า</p>

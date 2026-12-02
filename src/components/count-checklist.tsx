@@ -255,7 +255,7 @@ export function CountChecklist({ round, initialLines, initialNotice = '', locati
 
     {round.canDelete && round.deletable && <section className="mt-6 pt-5 border-t border-line grid gap-2">
       <p className="muted text-sm">ลบรอบนี้ได้เพราะยังไม่ได้ปรับยอดคลัง · การลบไม่เปลี่ยนยอดคงเหลือ</p>
-      <button type="button" className="button secondary w-fit text-[#a83442] border-[#e3b8bf]" onClick={() => { setDeleteError(''); setDeleteOpen(true); }}><Trash2 size={16} aria-hidden /> ลบรอบนี้</button>
+      <button type="button" className="button danger-outline w-fit" onClick={() => { setDeleteError(''); setDeleteOpen(true); }}><Trash2 size={16} aria-hidden /> ลบรอบนี้</button>
     </section>}
 
     {writable && <div className="sticky-action md:static -mx-4 px-4 sm:mx-0 sm:px-0">

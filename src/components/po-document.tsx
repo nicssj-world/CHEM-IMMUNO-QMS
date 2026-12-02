@@ -89,7 +89,7 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
       </button>}
       {canSellerConfirm && !confirmedAt && header.status === 'ordered' && <><button type="button" className="button min-h-12 !bg-emerald-700 !text-white" disabled={confirming || pending} aria-busy={confirming} aria-describedby="po-seller-signature-notice" onClick={() => void confirmAsSeller()}><CircleCheck size={18} aria-hidden /> {confirming ? 'กำลังยืนยัน…' : 'ยืนยันใบสั่งซื้อ'}</button><p id="po-seller-signature-notice" className="muted text-sm basis-full">เมื่อยืนยัน ระบบจะใช้ลายเซ็นที่บันทึกไว้ในบัญชีของคุณ (ถ้ามี)</p></>}
       {canEdit && !confirmedAt && <Link className="button secondary min-h-12" href={`/purchase-orders/${header.id}?edit=1`}><Pencil size={17} aria-hidden /> แก้ไขใบสั่งซื้อ</Link>}
-      {canCancel && <button type="button" disabled={confirming || pending} className="button secondary min-h-12 text-[#a83442]" onClick={() => { setError(''); setOpen(true); }}><XCircle size={17} aria-hidden /> ยกเลิกใบสั่งซื้อ</button>}
+      {canCancel && <button type="button" disabled={confirming || pending} className="button danger-outline min-h-12" onClick={() => { setError(''); setOpen(true); }}><XCircle size={17} aria-hidden /> ยกเลิกใบสั่งซื้อ</button>}
       {zero > 0 && <p className="muted text-sm">รายการที่ยอดสั่งซื้อเป็น 0 ({zero} รายการ) แสดงบนหน้าจอเท่านั้น</p>}
     </div>
 
