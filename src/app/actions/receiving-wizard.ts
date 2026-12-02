@@ -94,6 +94,6 @@ export async function finalizeReceivingWizard(
   if (saveError) return {ok:false,message:logUserMessage('receive-save-final',saveError,'บันทึกร่างก่อนยืนยันไม่สำเร็จ')};
   const {data,error}=await client.rpc('ci_finalize_receive_draft',{p_id:id});
   if (error || !data) return {ok:false,message:logUserMessage('receive-finalize',error,'ยืนยันรับน้ำยาไม่สำเร็จ ข้อมูลร่างยังอยู่')};
-  for (const path of ['/receive','/stock','/vendors','/movements','/attention']) revalidatePath(path);
+  for (const path of ['/receive','/stock','/vendors','/movements','/attention','/purchase-orders']) revalidatePath(path);
   return {ok:true,id:String(data)};
 }

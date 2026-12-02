@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Plus, Search } from 'lucide-react';
-import { importSupplierExcelDraft, type SupplierExcelImportResult } from '@/app/actions/receiving-excel-import';
+import { importSupplierExcelDraft, importPoDeliveryDraft, type SupplierExcelImportResult } from '@/app/actions/receiving-excel-import';
 import { resolveSupplierExistingProduct, createSupplierExcelProduct } from '@/app/actions/supplier-product-resolution';
 import type { SupplierProductMatch } from '@/lib/supplier-bill-import';
 import type { UnmatchedSupplierProduct } from '@/lib/supplier-identifier';
@@ -12,10 +12,11 @@ import type { UnmatchedSupplierProduct } from '@/lib/supplier-identifier';
 type WarehouseOption = { id: number; code: string };
 const PENDING_KEY = 'chem-immuno-supplier-bill-pending-v1';
 
-export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }: {
+export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses, source }: {
   vendorId: string;
   products: SupplierProductMatch[];
   supervisedWarehouses: WarehouseOption[];
+  source?: {orderId:string;key:string;filename:string};
 }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -37,6 +38,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
   // Keep the pending file in this browser tab across refresh/navigation.
   // No inventory or unapproved product records are created by this local cache.
   useEffect(() => {
+    if(source) return;
     try {
       const stored = sessionStorage.getItem(PENDING_KEY);
       if (!stored) return;
@@ -48,7 +50,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
         { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       queueMicrotask(() => setFile(restored));
     } catch { /* Storage unavailable; selecting the original file still works. */ }
-  }, [vendorId]);
+  }, [vendorId, source]);
 
   function cachePending(next: File | null) {
     if (!next) {
@@ -70,7 +72,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
     if (result.ok) {
       try { sessionStorage.removeItem(PENDING_KEY); } catch { /* unavailable */ }
       setIssues([]);
-      router.replace('/receive?draft=' + encodeURIComponent(result.id));
+      router.replace('/receive?'+(result.existingInvoice?'invoice':'draft')+'=' + encodeURIComponent(result.id));
       router.refresh();
     } else if ('needsResolution' in result && result.needsResolution) {
       setIssues(result.items);
@@ -84,13 +86,19 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
     }
   }
 
+  async function importCurrent() {
+    if(source) return importPoDeliveryDraft(vendorId,source.orderId,source.key);
+    if(file) return importSupplierExcelDraft(vendorId,file);
+    return {ok:false,message:'กรุณาเลือกไฟล์ Excel'} as const;
+  }
+
   function checkFile() {
     if (!vendorId) { setError('กรุณาเลือกผู้ขายด้านบนก่อน'); return; }
-    if (!file) { setError('กรุณาเลือกไฟล์ Excel ของผู้ขาย'); return; }
+    if (!file && !source) { setError('กรุณาเลือกไฟล์ Excel ของผู้ขาย'); return; }
     setError('');
     setNotice('');
     startTransition(async () => {
-      try { handleResult(await importSupplierExcelDraft(vendorId, file)); }
+      try { handleResult(await importCurrent()); }
       catch { setError('ตรวจสอบไฟล์ไม่สำเร็จ กรุณาลองใหม่'); }
     });
   }
@@ -110,7 +118,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
           return;
         }
         setNotice('ผูกรหัสกับทะเบียนเดิมแล้ว · กำลังตรวจสอบรายการที่เหลือ');
-        if (file) handleResult(await importSupplierExcelDraft(vendorId, file));
+        if (file || source) handleResult(await importCurrent());
       } catch { setError('ไม่สามารถบันทึกการจับคู่ได้'); }
     });
   }
@@ -130,7 +138,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
         if (!result.ok) { setError(result.message); return; }
         setCreating(null);
         setNotice('เพิ่มสินค้าใหม่แล้ว · กำลังตรวจสอบรายการที่เหลือ');
-        if (file) handleResult(await importSupplierExcelDraft(vendorId, file));
+        if (file || source) handleResult(await importCurrent());
         router.refresh();
       } catch { setError('เพิ่มสินค้าไม่สำเร็จ'); }
     });
@@ -141,14 +149,14 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
     <div className="flex items-start gap-3">
       <FileSpreadsheet size={24} className="shrink-0 text-[#087d78]" aria-hidden />
       <div className="grid gap-1">
-        <h3 className="font-bold">รับเข้าจาก Excel ผู้ขาย · ไม่ต้องสแกน</h3>
+        <h3 className="font-bold">{source?'รับเข้าจากใบส่งของในใบสั่งซื้อ':'รับเข้าจาก Excel ผู้ขาย · ไม่ต้องสแกน'}</h3>
         <p className="muted text-sm">
-          เลือกผู้ขายด้านบน แล้วอัปโหลดไฟล์ Bill (.xlsx) ระบบจะจับคู่ทะเบียน
+          {source ? 'เลือกผู้ขายแล้วใช้ไฟล์ใบส่งของที่แนบไว้ ระบบจะจับคู่ทะเบียน' : 'เลือกผู้ขายด้านบน แล้วอัปโหลดไฟล์ Bill (.xlsx) ระบบจะจับคู่ทะเบียน'}
           และสร้าง Draft แยกตามสินค้า/LOT เมื่อรายการครบ
         </p>
       </div>
     </div>
-    <label className="field min-w-0">
+    {source ? <p className="text-sm">ไฟล์จากใบสั่งซื้อ: <strong>{source.filename}</strong> · ไม่ต้องอัปโหลดซ้ำ</p> : <label className="field min-w-0">
       <span>ไฟล์ Bill ของผู้ขาย</span>
       <input type="file" className="input min-w-0" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         onChange={event => {
@@ -158,10 +166,10 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses }:
         }}
         disabled={busy} />
       {file && <span className="muted text-xs">ไฟล์ที่เลือก: {file.name} · เก็บไฟล์ค้างในแท็บนี้เพื่อกลับมาตรวจต่อได้</span>}
-    </label>
+    </label>}
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="muted text-xs">รองรับสินค้าเดียวกันหลาย LOT · จับคู่จาก RDTH Code และ Material No. · Draft ยังไม่เพิ่ม Stock</p>
-      <button className="button min-h-11" type="button" disabled={busy || !file || !vendorId}
+      <button className="button min-h-11" type="button" disabled={busy || (!file && !source) || !vendorId}
         onClick={checkFile}>{busy ? 'กำลังตรวจสอบ…' : issues.length ? 'ตรวจจับคู่อีกครั้ง' : 'Import และสร้าง Draft'}</button>
     </div>
     {error && <p role="alert" className="error text-sm">{error}</p>}

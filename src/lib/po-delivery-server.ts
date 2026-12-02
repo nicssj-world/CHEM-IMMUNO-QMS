@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DELIVERY_BUCKET, DELIVERY_LIMIT, type DeliveryFiles } from './po-delivery';
+import { DELIVERY_BUCKET, DELIVERY_LIMIT, type DeliveryFiles, type DeliveryReceipt, type DeliveryQueueItem, type ReceivedQuantity } from './po-delivery';
 
 const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const xlsMime = 'application/vnd.ms-excel';
@@ -42,5 +42,20 @@ export async function loadDeliveryFiles(client: SupabaseClient, id: string): Pro
     if (data.length<100) break;
   }
   result.files.sort((a,b)=>b.uploadedAt.localeCompare(a.uploadedAt));
-  return result;
+  const queue=await loadDeliveryQueue(client,id);
+  return {...result,receipts:queue.data,receiptError:queue.error};
+}
+
+export async function loadDeliveryQueue(client: SupabaseClient, orderId?: string, invoiceId?: string) {
+  const {data,error}=await client.rpc('ci_po_delivery_queue',{p_id:orderId??null,p_invoice:invoiceId??null});
+  if(error || !Array.isArray(data)) return {data:[] as DeliveryQueueItem[],error:true};
+  const items=(data as DeliveryReceipt[]).flatMap(item=>{
+    const filename=deliveryFilename(item.key);
+    return filename ? [{...item,filename}] : [];
+  });
+  return {data:items,error:false};
+}
+export async function loadPoReceivedQuantities(client: SupabaseClient, id: string) {
+  const {data,error}=await client.rpc('ci_po_received_quantities',{p_id:id});
+  return {data:(Array.isArray(data)?data:[]) as ReceivedQuantity[],error:Boolean(error)};
 }
