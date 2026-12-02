@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CircleCheck, FileSpreadsheet, Pencil, Printer, XCircle } from 'lucide-react';
 import { ConfirmDialog } from './confirm-dialog';
+import { PoDeliveryFiles } from './po-delivery-files';
+import type { DeliveryFiles } from '@/lib/po-delivery';
 import { cancelPurchaseOrder, confirmPurchaseOrderAsSeller, type SellerConfirmation } from '@/app/actions/purchase-orders';
 import type { OrderDocumentHeader, OrderLine } from '@/lib/purchase-order-data';
 import { poStatusLabels, printableLines, purchaseOrderFilename, ropText } from '@/lib/purchase-orders';
@@ -14,7 +16,7 @@ import { unitLabel } from '@/lib/units';
 const fmt = (n: number | string | null) => n === null ? '—' : Number(n).toLocaleString('th-TH', { maximumFractionDigits: 3 });
 
 /** The saved order (snapshot only). Screen shows every line; the printout leaves out zero-quantity lines. */
-export function PoDocument({ header, lines, created, canCancel, canSellerConfirm, canEdit, revised = false }: { header: OrderDocumentHeader; lines: OrderLine[]; created: boolean; canCancel: boolean; canSellerConfirm: boolean; canEdit: boolean; revised?: boolean }) {
+export function PoDocument({ header, lines, created, canCancel, canSellerConfirm, canEdit, revised = false, delivery = null }: { header: OrderDocumentHeader; lines: OrderLine[]; created: boolean; canCancel: boolean; canSellerConfirm: boolean; canEdit: boolean; revised?: boolean; delivery?: DeliveryFiles | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -97,6 +99,7 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
       <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{confirmedAt ? 'ผู้แทนขายยืนยันแล้ว' : 'การยืนยันของผู้แทนขาย'}</h3><span className={'badge ' + (confirmedAt ? '!bg-emerald-50 !text-emerald-800' : '!bg-amber-50 !text-amber-800')}>{confirmedAt ? 'ยืนยันแล้ว' : 'รอยืนยัน'}</span></div>
       {confirmedAt && <p className="text-sm"><span>ผู้ยืนยัน: {confirmedName}</span><span className="block muted">{formatThaiDateTime(confirmedAt)}</span></p>}
     </section>}
+    {confirmedAt && delivery && <PoDeliveryFiles orderId={header.id} delivery={delivery} uploaderName={confirmedName} />}
     <article className="po-document surface min-w-0 p-5 sm:p-8 grid gap-5">
       <header className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start border-b border-line pb-4">
         <div className="flex gap-3 items-start">
