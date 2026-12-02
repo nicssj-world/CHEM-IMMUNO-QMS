@@ -147,6 +147,18 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .side-scan:focus-visible, .side-link:focus-visible, .side-category:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .side-link, .side-category { transition: none; } }
 .main-area { min-width: 0; padding: 0 28px 38px; }
+/* The protected app shell owns the screen workspace width. Legacy page-level
+   max-width utilities remain available to print media; dialogs, input controls,
+   signature canvases and other deliberately bounded inner content are untouched.
+   A workspace implemented as a non-main element uses .workspace-content. */
+@media screen {
+  #main { width: 100%; min-width: 0; }
+  #main :is(main, .workspace-content) {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
 /* Route-backed workspace sub-navigation: plain links in a strip that scrolls inside itself, never the page. */
 .workspace-tabs { display: flex; gap: 6px; margin: 0; padding: 12px 0 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .workspace-tabs a { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: .9rem; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
