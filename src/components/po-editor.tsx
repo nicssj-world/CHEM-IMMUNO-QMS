@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronUp, Minus, Plus, RotateCcw, Save, Send, Trash2, X } from 'lucide-react';
 import { PoProductSearch } from './po-product-search';
@@ -12,12 +13,13 @@ import { unitLabel } from '@/lib/units';
 
 const fmt = (n: number) => n.toLocaleString('th-TH', { maximumFractionDigits: 3 });
 
-export function PoEditor({ orderId, products, metrics, templates, initialTemplateId, initialLines, metricsAtText, canManageTemplate, currentUserId }: {
+export function PoEditor({ orderId, products, metrics, templates, initialTemplateId, initialLines, metricsAtText, canManageTemplate, currentUserId, revision }: {
   orderId: string | null; products: PoProduct[]; metrics: Record<string, PoMetric>; templates: TemplateSummary[];
   initialTemplateId: string | null; initialLines: { productId: string; quantity: string }[]; metricsAtText: string;
-  canManageTemplate: boolean; currentUserId: string;
+  canManageTemplate: boolean; currentUserId: string; revision?: number;
 }) {
   const router = useRouter();
+  const revising = revision !== undefined;
   const metricMap = useMemo(() => new Map(Object.entries(metrics)), [metrics]);
   const productMap = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
   const clientKey = useRef(crypto.randomUUID());
@@ -62,12 +64,12 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
     setPending(confirm ? 'confirm' : 'draft'); setDialogError('');
     try {
       const result = await savePurchaseOrder({
-        id, clientKey: clientKey.current, templateId, confirm, useSavedSignature: confirm,
+        id, clientKey: clientKey.current, templateId, confirm, useSavedSignature: confirm, expectedRevision: revision,
         lines: lines.map(line => ({ productId: line.productId, quantity: line.quantity })),
       });
       if (!result.ok) { if (confirm) setDialogError(result.message); else setMessage({ kind: 'error', text: result.message }); return; }
       setDirty(false);
-      if (confirm) { router.push(`/purchase-orders/${result.id}?created=1`); return; }
+      if (confirm) { router.push(`/purchase-orders/${result.id}?${revising ? 'revised' : 'created'}=1`); return; }
       setMessage({ kind: 'ok', text: 'บันทึกฉบับร่างแล้ว · กลับมาแก้ไขต่อได้' });
       if (!id) { setId(result.id); router.replace(`/purchase-orders/${result.id}`); }
     } catch {
@@ -115,7 +117,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
   return <div className="grid gap-4 pb-28 md:pb-6">
     <section className="surface p-4 sm:p-5 grid gap-4">
       <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
-        <label className="field">Template
+        {revising ? <p className="muted text-sm">แก้ไขรายการและยอดสั่งซื้อ โดยใช้เลขที่ใบสั่งซื้อเดิม</p> : <label className="field">Template
           <select className="input" value={templateId ?? ''} onChange={event => {
             const next = event.target.value || null;
             if (next && lines.length) { setSwitchTo(next); return; }
@@ -124,7 +126,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
             <option value="">ไม่ใช้ Template</option>
             {templates.map(t => <option key={t.id} value={t.id}>{t.name} ({t.productIds.length} รายการ)</option>)}
           </select>
-        </label>
+        </label>}
         <div className="text-sm muted flex items-center gap-2">
           <span>ข้อมูลยอดเบิก ยอดคงเหลือ และ ROP ล่าสุดเมื่อ {metricsAtText}</span>
           <button type="button" className="button secondary min-h-11 px-3" onClick={() => router.refresh()} aria-label="โหลดตัวเลขล่าสุด"><RotateCcw size={16} aria-hidden /></button>
@@ -138,7 +140,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
     <section className="surface p-0 sm:p-0 overflow-hidden" aria-label="รายการสั่งซื้อ">
       <div className="px-4 py-2 border-b border-line flex flex-wrap items-center justify-between gap-2 text-sm">
         <span>รายการน้ำยา <strong className="tabular-nums">{lines.length}</strong> · มียอดสั่ง <strong className="tabular-nums">{ordered}</strong>{dirty && <span className="text-amber-800"> · ยังไม่ได้บันทึก</span>}</span>
-        <button type="button" className="button secondary min-h-11 text-sm px-3" disabled={!lines.length || Boolean(pending)} onClick={() => { setDialogError(''); setTemplateName(''); setTemplateMode(ownsTemplate ? 'update' : 'new'); setTemplateOpen(true); }}><Save size={16} aria-hidden /> บันทึก Template</button>
+        {!revising && <button type="button" className="button secondary min-h-11 text-sm px-3" disabled={!lines.length || Boolean(pending)} onClick={() => { setDialogError(''); setTemplateName(''); setTemplateMode(ownsTemplate ? 'update' : 'new'); setTemplateOpen(true); }}><Save size={16} aria-hidden /> บันทึก Template</button>}
       </div>
       {lines.length === 0 ? <p className="muted text-sm p-5 text-center">ยังไม่มีรายการ · เลือก Template หรือค้นหาน้ำยาเพื่อเพิ่ม</p> : <>
         <div className="hidden md:block">
@@ -201,16 +203,16 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
 
     <div className="sticky-action md:static -mx-4 px-4 sm:mx-0 sm:px-0">
       <div className="surface p-2 sm:p-3 grid grid-cols-2 sm:flex sm:justify-end gap-2">
-        <button type="button" className="button secondary min-h-12" disabled={Boolean(pending)} aria-busy={pending === 'draft'} onClick={() => void save(false)}>
-          {pending === 'draft' ? <><span className="spinner" aria-hidden /><span role="status">กำลังบันทึก…</span></> : 'บันทึกฉบับร่าง'}</button>
-        <button type="button" className="button min-h-12" disabled={!ordered || Boolean(pending)} onClick={() => { setDialogError(''); if (problems.size) { void save(true); return; } setConfirmOpen(true); }}><Send size={17} aria-hidden /> ยืนยันสั่งซื้อ</button>
+        {revising ? <Link className="button secondary min-h-12" href={`/purchase-orders/${id}`}>ยกเลิกการแก้ไข</Link> : <button type="button" className="button secondary min-h-12" disabled={Boolean(pending)} aria-busy={pending === 'draft'} onClick={() => void save(false)}>
+          {pending === 'draft' ? <><span className="spinner" aria-hidden /><span role="status">กำลังบันทึก…</span></> : 'บันทึกฉบับร่าง'}</button>}
+        <button type="button" className="button min-h-12" disabled={!ordered || Boolean(pending)} onClick={() => { setDialogError(''); if (problems.size) { void save(true); return; } setConfirmOpen(true); }}><Send size={17} aria-hidden /> {revising ? 'บันทึกการแก้ไข' : 'ยืนยันสั่งซื้อ'}</button>
       </div>
     </div>
-    {id && <button type="button" className="text-sm text-[#a83442] w-fit min-h-11 inline-flex items-center gap-1" onClick={() => { setDialogError(''); setDeleteOpen(true); }}><Trash2 size={15} aria-hidden /> ลบฉบับร่างนี้</button>}
+    {id && !revising && <button type="button" className="text-sm text-[#a83442] w-fit min-h-11 inline-flex items-center gap-1" onClick={() => { setDialogError(''); setDeleteOpen(true); }}><Trash2 size={15} aria-hidden /> ลบฉบับร่างนี้</button>}
 
-    <ConfirmDialog open={confirmOpen} title="ยืนยันสั่งซื้อ?" confirmLabel="ยืนยันสั่งซื้อ" pendingLabel="กำลังสร้างใบสั่งซื้อ…" pending={pending === 'confirm'} error={dialogError}
+    <ConfirmDialog open={confirmOpen} title={revising ? "บันทึกการแก้ไขใบสั่งซื้อ?" : "ยืนยันสั่งซื้อ?"} confirmLabel={revising ? "บันทึกการแก้ไข" : "ยืนยันสั่งซื้อ"} pendingLabel={revising ? "กำลังบันทึก…" : "กำลังสร้างใบสั่งซื้อ…"} pending={pending === 'confirm'} error={dialogError}
       onClose={() => setConfirmOpen(false)} onConfirm={() => void save(true)}>
-      <p>สั่งซื้อ <strong>{ordered}</strong> รายการ ตามยอดที่กรอกไว้ ระบบจะรันเลขที่ใบสั่งซื้อและบันทึกยอดเบิก 30 วัน ยอดคงเหลือ และ ROP ณ เวลานี้</p>
+      <p>สั่งซื้อ <strong>{ordered}</strong> รายการ ตามยอดที่กรอกไว้ {revising ? 'ระบบจะใช้เลขที่ใบสั่งซื้อเดิมและบันทึกข้อมูลใหม่ ณ เวลานี้' : 'ระบบจะรันเลขที่ใบสั่งซื้อและบันทึกยอดเบิก 30 วัน ยอดคงเหลือ และ ROP ณ เวลานี้'}</p>
       {lines.length > ordered && <p className="notice !py-2">รายการที่ยอดสั่งซื้อเป็น 0 ({lines.length - ordered} รายการ) จะเก็บไว้ในใบสั่งซื้อ แต่ไม่แสดงในเอกสารที่พิมพ์</p>}
       <p>หากคุณบันทึกลายเซ็นไว้ในบัญชี ระบบจะใช้ลายเซ็นนั้นประกอบใบสั่งซื้อฉบับนี้</p>
       <p className="muted">ใบสั่งซื้อไม่เปลี่ยนยอดคงคลัง · ยอดเพิ่มเมื่อรับน้ำยาเข้าตามปกติ</p>

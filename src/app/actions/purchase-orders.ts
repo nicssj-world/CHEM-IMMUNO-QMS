@@ -15,7 +15,7 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/purchase-orders/${id}`);
 }
 
-export type SaveOrderInput = { id?: string | null; clientKey: string; templateId?: string | null; confirm: boolean; useSavedSignature?: boolean; lines: { productId: string; quantity: string }[] };
+export type SaveOrderInput = { id?: string | null; clientKey: string; templateId?: string | null; confirm: boolean; useSavedSignature?: boolean; expectedRevision?: number; lines: { productId: string; quantity: string }[] };
 export type SaveOrderResult = { ok: true; id: string; status: string; poNumber: string | null; already: boolean } | Fail;
 
 /** Draft save and confirmation share one transaction in the database; the quantities sent are stored exactly. */
@@ -32,11 +32,16 @@ export async function savePurchaseOrder(input: SaveOrderInput): Promise<SaveOrde
   }
   const client = await connect();
   if (!client) return offline;
-  const { data, error } = await client.rpc('ci_save_purchase_order', { p_data: {
+  const revising = input.expectedRevision !== undefined;
+  if (revising && (!input.id || !input.confirm || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision! < 0)) return { ok: false, message: 'ข้อมูลการแก้ไขไม่ถูกต้อง · โหลดหน้าใหม่' };
+  const { data, error } = await client.rpc(revising ? 'ci_revise_purchase_order' : 'ci_save_purchase_order', { p_data: {
     id: input.id ?? null, client_key: input.clientKey, template_id: input.templateId && uuid.test(input.templateId) ? input.templateId : null,
     confirm: input.confirm, use_saved_signature: input.confirm && input.useSavedSignature === true, lines,
+    ...(revising ? { expected_revision: input.expectedRevision } : {}),
   } });
-  if (error || !data) return { ok: false, message: logUserMessage('po-save', error, input.confirm ? 'ยืนยันสั่งซื้อไม่สำเร็จ · ยังไม่ได้สร้างใบสั่งซื้อ กรุณาลองใหม่' : 'บันทึกฉบับร่างไม่สำเร็จ กรุณาลองใหม่') };
+  if (error?.message.includes('CI_PO_REVISION_CHANGED')) return { ok: false, message: 'ใบสั่งซื้อถูกแก้ไขแล้ว กรุณาโหลดหน้าใหม่ก่อนบันทึก' };
+  if (revising && error?.message.includes('CI_PO_NOT_EDITABLE')) return { ok: false, message: 'ใบสั่งซื้อได้รับการยืนยันหรือยกเลิกแล้ว ไม่สามารถแก้ไขได้' };
+  if (error || !data) return { ok: false, message: logUserMessage('po-save', error, revising ? 'บันทึกการแก้ไขไม่สำเร็จ กรุณาลองใหม่' : input.confirm ? 'ยืนยันสั่งซื้อไม่สำเร็จ · ยังไม่ได้สร้างใบสั่งซื้อ กรุณาลองใหม่' : 'บันทึกฉบับร่างไม่สำเร็จ กรุณาลองใหม่') };
   const result = data as { id: string; status: string; po_number: string | null; already: boolean };
   refresh(result.id);
   return { ok: true, id: result.id, status: result.status, poNumber: result.po_number, already: result.already };
@@ -81,11 +86,13 @@ export async function deletePurchaseOrderTemplate(id: string): Promise<{ ok: tru
   refresh(); return { ok: true };
 }
 
-export type SellerConfirmation = { acknowledged_at: string; acknowledged_by: string; acknowledged_by_name: string };
-export async function confirmPurchaseOrderAsSeller(id: string): Promise<{ ok: true; confirmation: SellerConfirmation } | Fail> {
+export type SellerConfirmation = { acknowledged_at: string; acknowledged_by: string; acknowledged_by_name: string; acknowledged_signature_png_snapshot: string | null };
+export async function confirmPurchaseOrderAsSeller(id: string, expectedRevision: number): Promise<{ ok: true; confirmation: SellerConfirmation } | Fail> {
   if (!uuid.test(id)) return { ok: false, message: 'ใบสั่งซื้อไม่ถูกต้อง' };
   const client = await connect(); if (!client) return offline;
-  const { data, error } = await client.rpc('ci_confirm_purchase_order_as_seller', { p_id: id });
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) return { ok: false, message: 'กรุณาโหลดใบสั่งซื้อใหม่ก่อนยืนยัน' };
+  const { data, error } = await client.rpc('ci_confirm_purchase_order_as_seller_revision', { p_id: id, p_expected_revision: expectedRevision });
+  if (error?.message.includes('CI_PO_REVISION_CHANGED')) return { ok: false, message: 'ใบสั่งซื้อถูกแก้ไขแล้ว กรุณาโหลดหน้าใหม่และตรวจสอบรายการก่อนยืนยัน' };
   if (error || !data) return { ok: false, message: logUserMessage('po-seller-confirmation', error, 'ยืนยันใบสั่งซื้อไม่สำเร็จ กรุณาลองใหม่') };
   refresh(id);
   return { ok: true, confirmation: data as SellerConfirmation };

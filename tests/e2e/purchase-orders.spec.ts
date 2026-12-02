@@ -187,6 +187,15 @@ test('saved purchase orders render and export across identities and screen sizes
     await login(sellerPage, seller);
     await sellerPage.goto(orderPath);
     await expect(sellerPage.getByRole('img', { name: 'ลายเซ็นผู้สั่งซื้อ' })).toHaveAttribute('src', horizontal);
+    await expect(sellerPage.getByRole('img', { name: 'ลายเซ็นผู้แทนขาย' })).toHaveCount(0);
+    await sellerPage.getByRole('button', { name: 'ยืนยันใบสั่งซื้อ', exact: true }).click();
+    await expect(sellerPage.getByRole('img', { name: 'ลายเซ็นผู้แทนขาย' })).toHaveAttribute('src', vertical);
+    await sellerPage.reload();
+    await expect(sellerPage.getByRole('img', { name: 'ลายเซ็นผู้แทนขาย' })).toHaveAttribute('src', vertical);
+    await expect(sellerPage.locator('.po-footer .po-signature').last()).toContainText('ผู้แทนทดสอบ');
+    await sellerPage.emulateMedia({ media: 'print' });
+    expect(await sellerPage.locator('.po-footer .po-signature').evaluateAll(nodes => nodes[1].getBoundingClientRect().top > nodes[0].getBoundingClientRect().bottom)).toBe(true);
+    await sellerPage.emulateMedia({ media: 'screen' });
     expect((await sellerPage.request.get(exportPath)).status()).toBe(200);
     await login(outsiderPage, outsider);
     expect((await outsiderPage.request.get(exportPath)).status()).toBe(404);

@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CircleCheck, FileSpreadsheet, Printer, XCircle } from 'lucide-react';
+import { CircleCheck, FileSpreadsheet, Pencil, Printer, XCircle } from 'lucide-react';
 import { ConfirmDialog } from './confirm-dialog';
 import { cancelPurchaseOrder, confirmPurchaseOrderAsSeller, type SellerConfirmation } from '@/app/actions/purchase-orders';
 import type { OrderDocumentHeader, OrderLine } from '@/lib/purchase-order-data';
@@ -13,7 +14,7 @@ import { unitLabel } from '@/lib/units';
 const fmt = (n: number | string | null) => n === null ? '—' : Number(n).toLocaleString('th-TH', { maximumFractionDigits: 3 });
 
 /** The saved order (snapshot only). Screen shows every line; the printout leaves out zero-quantity lines. */
-export function PoDocument({ header, lines, created, canCancel, canSellerConfirm }: { header: OrderDocumentHeader; lines: OrderLine[]; created: boolean; canCancel: boolean; canSellerConfirm: boolean }) {
+export function PoDocument({ header, lines, created, canCancel, canSellerConfirm, canEdit, revised = false }: { header: OrderDocumentHeader; lines: OrderLine[]; created: boolean; canCancel: boolean; canSellerConfirm: boolean; canEdit: boolean; revised?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -25,11 +26,12 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
   const [savedConfirmation, setSavedConfirmation] = useState<SellerConfirmation | null>(null);
   const confirmedAt = savedConfirmation?.acknowledged_at ?? header.acknowledged_at;
   const confirmedName = savedConfirmation?.acknowledged_by_name ?? header.acknowledged_by_name;
+  const sellerSignature = savedConfirmation ? savedConfirmation.acknowledged_signature_png_snapshot : header.acknowledged_signature_png_snapshot;
   async function confirmAsSeller() {
     if (!canSellerConfirm || confirming || pending || confirmedAt) return;
     setConfirming(true); setConfirmError('');
     try {
-      const result = await confirmPurchaseOrderAsSeller(header.id);
+      const result = await confirmPurchaseOrderAsSeller(header.id, header.order_revision);
       if (!result.ok) { setConfirmError(result.message); return; }
       setSavedConfirmation(result.confirmation); router.refresh();
     } catch { setConfirmError('เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่'); }
@@ -76,13 +78,15 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
     finally { setPending(false); }
   }
   return <main className="po-detail grid min-w-0 gap-4">
+    {revised && <p className="notice print-hide" role="status">บันทึกการแก้ไขใบสั่งซื้อสำเร็จ</p>}
     {created && <p className="notice print-hide flex items-center gap-2" role="status"><CircleCheck size={18} aria-hidden /> สร้างใบสั่งซื้อสำเร็จ · เลขที่ {header.po_number}</p>}
     <div className="print-hide flex flex-wrap items-center gap-2">
-      <button type="button" className="button min-h-12" onClick={() => window.print()}><Printer size={18} aria-hidden /> พิมพ์ / บันทึก PDF</button>
+      <button type="button" className="button min-h-12" disabled={confirming} onClick={() => window.print()}><Printer size={18} aria-hidden /> พิมพ์ / บันทึก PDF</button>
       {header.po_number && <button type="button" className="button min-h-12 !bg-emerald-700 hover:!bg-emerald-800" disabled={exporting} aria-busy={exporting} onClick={() => void exportExcel()}>
         <FileSpreadsheet size={18} aria-hidden /> {exporting ? 'กำลังเตรียมไฟล์…' : 'Export Excel'}
       </button>}
-      {canSellerConfirm && !confirmedAt && header.status === 'ordered' && <button type="button" className="button min-h-12 !bg-emerald-700 !text-white" disabled={confirming || pending} aria-busy={confirming} onClick={() => void confirmAsSeller()}><CircleCheck size={18} aria-hidden /> {confirming ? 'กำลังยืนยัน…' : 'ยืนยันใบสั่งซื้อ'}</button>}
+      {canSellerConfirm && !confirmedAt && header.status === 'ordered' && <><button type="button" className="button min-h-12 !bg-emerald-700 !text-white" disabled={confirming || pending} aria-busy={confirming} aria-describedby="po-seller-signature-notice" onClick={() => void confirmAsSeller()}><CircleCheck size={18} aria-hidden /> {confirming ? 'กำลังยืนยัน…' : 'ยืนยันใบสั่งซื้อ'}</button><p id="po-seller-signature-notice" className="muted text-sm basis-full">เมื่อยืนยัน ระบบจะใช้ลายเซ็นที่บันทึกไว้ในบัญชีของคุณ (ถ้ามี)</p></>}
+      {canEdit && !confirmedAt && <Link className="button secondary min-h-12" href={`/purchase-orders/${header.id}?edit=1`}><Pencil size={17} aria-hidden /> แก้ไขใบสั่งซื้อ</Link>}
       {canCancel && <button type="button" disabled={confirming || pending} className="button secondary min-h-12 text-[#a83442]" onClick={() => { setError(''); setOpen(true); }}><XCircle size={17} aria-hidden /> ยกเลิกใบสั่งซื้อ</button>}
       {zero > 0 && <p className="muted text-sm">รายการที่ยอดสั่งซื้อเป็น 0 ({zero} รายการ) แสดงบนหน้าจอเท่านั้น</p>}
     </div>
@@ -107,6 +111,7 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
         <dl className="text-sm grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 po-meta">
           <dt className="muted">เลขที่ใบสั่งซื้อ:</dt><dd className="font-semibold tabular-nums">{header.po_number}</dd>
           <dt className="muted">วันที่สั่งซื้อ:</dt><dd>{formatDateBE(header.confirmed_at)}</dd>
+          {header.order_revision > 0 && <><dt className="muted">แก้ไขล่าสุด:</dt><dd>{formatThaiDateTime(header.updated_at)}</dd></>}
           <dt className="muted">ผู้สั่งซื้อ:</dt><dd>{signerName}</dd>
           {header.template_name_snapshot && <><dt className="muted">Template:</dt><dd>{header.template_name_snapshot}</dd></>}
           <dt className="muted">สถานะ:</dt><dd className={header.status === 'cancelled' ? 'text-[#a83442] font-semibold' : ''}>{poStatusLabels[header.status] ?? header.status}</dd>
@@ -144,6 +149,13 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
           <p>( {signerName} )</p>
           <p>ผู้สั่งซื้อ</p>
         </div>
+        {confirmedAt && confirmedName && <div className="po-signature text-sm text-center mt-6" aria-label="ผู้แทนขาย">
+          {/* eslint-disable-next-line @next/next/no-img-element -- immutable saved seller signature PNG */}
+          {sellerSignature && <img className="po-signature-image" src={sellerSignature} alt="ลายเซ็นผู้แทนขาย" />}
+          <p>ลงชื่อ ......................................................</p>
+          <p>( {confirmedName} )</p>
+          <p>ผู้แทนขาย</p>
+        </div>}
       </footer>
     </article>
 
