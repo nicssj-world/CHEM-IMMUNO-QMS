@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { randomUUID } from 'node:crypto';
 import { requireAccess, canMutate } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { readAll } from '@/lib/stock-count-data';
 import { IssueForm } from '@/components/issue-form';
 import { IssueScan } from '@/components/issue-scan';
 import { IssueGroupWorkbench, type IssueCandidate, type IssueProduct, type OpenGroup } from '@/components/issue-group-workbench';
@@ -23,9 +24,10 @@ export default async function IssuePage({ searchParams }: { searchParams: Promis
   const scopeIds = access.warehouses.map(item => Number(item.id));
   const client = await createClient();
   const [productsResult,locationsResult] = client ? await Promise.all([
-    client.from('ci_products').select('id,warehouse_id,product_code,display_name').in('warehouse_id',scopeIds).eq('active',true).order('product_code').limit(1000),
+    readAll<Product>((from,to) => client.from('ci_products').select('id,warehouse_id,product_code,display_name',{count:'exact'}).in('warehouse_id',scopeIds).eq('active',true).order('product_code').order('id').range(from,to)),
     client.from('ci_locations').select('id,code').order('code'),
-  ]) : [{ data: [] },{ data: [] }];
+  ]) : [{ data: [],error:null },{ data: [],error:null }];
+  if (productsResult.error || locationsResult.error) return <main className="grid gap-4"><h1 className="page-title">เบิกใช้น้ำยา</h1><p className="error" role="alert">โหลดทะเบียนน้ำยาหรือตำแหน่งไม่ครบ กรุณาโหลดหน้าใหม่อีกครั้ง</p></main>;
   const products = (productsResult.data ?? []) as Product[];
   const locations = new Map(((locationsResult.data ?? []) as Location[]).map(l => [l.id,l.code]));
   const product = products.find(p => p.id === params.product);
@@ -41,16 +43,16 @@ export default async function IssuePage({ searchParams }: { searchParams: Promis
     const requestedPage = Number(params.page);
     const groupPage = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 10000 ? requestedPage : 1;
     const [available, groups, balances] = client && allowed.length ? await Promise.all([
-      client.from('ci_fefo_candidates')
-        .select('warehouse_id,product_id,lot_id,lot_number,expiry_date,location_id,balance')
-        .in('warehouse_id',allowed).order('expiry_date').order('lot_number').limit(2000),
+      readAll<Omit<IssueCandidate,'location_code'>>((from,to) => client.from('ci_fefo_candidates')
+        .select('warehouse_id,product_id,lot_id,lot_number,expiry_date,location_id,balance',{count:'exact'})
+        .in('warehouse_id',allowed).order('expiry_date').order('lot_number').order('lot_id').order('location_id').range(from,to)),
       client.from('ci_issue_groups').select('id,status,created_at',{count:'exact'})
         .in('status',['pending','picking']).order('created_at',{ascending:false})
         .range((groupPage-1)*groupPageSize,groupPage*groupPageSize-1),
       params.mode==='prepare'
-        ? client.from('ci_stock_balances')
-            .select('warehouse_id,product_id,lot_id,lot_number,expiry_date,location_id,balance')
-            .in('warehouse_id',allowed).gt('balance',0).order('expiry_date').order('lot_number').limit(2000)
+        ? readAll<Omit<IssueCandidate,'location_code'>>((from,to) => client.from('ci_stock_balances')
+            .select('warehouse_id,product_id,lot_id,lot_number,expiry_date,location_id,balance',{count:'exact'})
+            .in('warehouse_id',allowed).gt('balance',0).order('expiry_date').order('lot_number').order('lot_id').order('location_id').range(from,to))
         : Promise.resolve({data:[],error:null}),
     ]) : [{data:[],error:null},{data:[],error:null,count:0},{data:[],error:null}];
     const recent = groups.data ?? [];

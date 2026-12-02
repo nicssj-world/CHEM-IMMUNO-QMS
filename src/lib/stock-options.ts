@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { readAll } from '@/lib/stock-count-data';
 import type { LocationOption, StockOption } from '@/components/stock-operation-form';
 import type { PickerProduct } from '@/components/product-picker';
 
@@ -17,7 +18,7 @@ export async function getStockOptions(warehouseIds: string | readonly number[], 
   if (expiredBefore) balances = balances.lt('expiry_date',expiredBefore);
   const [balanceResult, productResult, locationResult] = await Promise.all([
     loadRows ? balances.order('expiry_date').order('lot_number').limit(1000) : Promise.resolve({ data: [], error: null }),
-    client.from('ci_products').select('id,product_code,display_name,warehouse_id').in('warehouse_id',scopeIds).eq('active',true).order('product_code').limit(1000),
+    readAll<PickerProduct & { warehouse_id: number }>((from,to) => client.from('ci_products').select('id,product_code,display_name,warehouse_id',{count:'exact'}).in('warehouse_id',scopeIds).eq('active',true).order('product_code').order('id').range(from,to)),
     client.from('ci_locations').select('id,code,name,parent_location_id').eq('active',true).order('code'),
   ]);
   const error = balanceResult.error?.message ?? productResult.error?.message ?? locationResult.error?.message ?? null;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { searchReagents, type SearchableReagent } from '@/lib/reagent-search';
 
@@ -21,6 +21,14 @@ export function InvoiceReagentPicker({ products, value, onChange, label = 'à¸™à¹
   const matches = useMemo(() => searchReagents(products, query), [products, query]);
   const options = matches;
   const showResults = expanded && query.trim().length > 0;
+
+  const keyboardScroll = useRef(false);
+  useEffect(() => {
+    if (showResults && keyboardScroll.current) {
+      document.getElementById(id + '-option-' + highlighted)?.scrollIntoView({ block: 'nearest' });
+      keyboardScroll.current = false;
+    }
+  }, [id, highlighted, showResults]);
 
   function choose(id: string) {
     onChange(id);
@@ -65,10 +73,12 @@ export function InvoiceReagentPicker({ products, value, onChange, label = 'à¸™à¹
             if (event.key === 'ArrowDown' && options.length) {
               event.preventDefault();
               setExpanded(true);
+              keyboardScroll.current = true;
               setHighlighted(index => (index + 1) % options.length);
             } else if (event.key === 'ArrowUp' && options.length) {
               event.preventDefault();
               setExpanded(true);
+              keyboardScroll.current = true;
               setHighlighted(index => (index - 1 + options.length) % options.length);
             } else if (event.key === 'Enter') {
               event.preventDefault();

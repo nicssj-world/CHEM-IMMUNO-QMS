@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ScanLine } from 'lucide-react';
 import { adjustStock, getAdjustmentLotOptions } from '@/app/actions/inventory';
 import { resolveProductScan } from '@/app/actions/scanner';
@@ -58,6 +58,13 @@ export function StockAdjustmentWorkbench({
   const locationById = useMemo(() => new Map(locations.map(location => [location.id, location])), [locations]);
   const product = productById.get(productId);
   const pickerMatches = useMemo(() => productSearch.trim() ? searchReagents(products, productSearch) : products, [products, productSearch]);
+  const keyboardScroll = useRef(false);
+  useEffect(() => {
+    if (pickerOpen && focusedResult >= 0 && keyboardScroll.current) {
+      document.getElementById(pickerId + '-option-' + focusedResult)?.scrollIntoView({ block: 'nearest' });
+      keyboardScroll.current = false;
+    }
+  }, [pickerOpen, focusedResult, pickerId]);
   const activeWarehouseId = product?.warehouse_id ?? warehouseId;
   const activeWarehouseCode = product?.product_code.startsWith('IMM-') ? 'IMM' : product?.product_code.startsWith('CHE-') ? 'CHE' : warehouseCode;
   const sameNumberOptions = lotNumber ? options.filter(option => option.lot_number === lotNumber) : [];
@@ -273,9 +280,11 @@ export function StockAdjustmentWorkbench({
                 if (event.key === 'Escape') { setPickerOpen(false); return; }
                 if (event.key === 'ArrowDown') {
                   event.preventDefault(); setPickerOpen(true);
+                  keyboardScroll.current = true;
                   setFocusedResult(index => Math.min(index + 1, pickerMatches.length - 1));
                 } else if (event.key === 'ArrowUp') {
                   event.preventDefault();
+                  keyboardScroll.current = true;
                   setFocusedResult(index => Math.max(index - 1, 0));
                 } else if (event.key === 'Enter') {
                   event.preventDefault();
