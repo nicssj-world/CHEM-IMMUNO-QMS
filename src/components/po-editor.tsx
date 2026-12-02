@@ -161,7 +161,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
                 <td><div className="flex justify-center gap-1">
                   <button type="button" className="grid place-items-center w-11 h-11 rounded-lg hover:bg-surface-2 disabled:opacity-30" disabled={index === 0} aria-label="เลื่อนขึ้น" onClick={() => move(index, -1)}><ChevronUp size={18} aria-hidden /></button>
                   <button type="button" className="grid place-items-center w-11 h-11 rounded-lg hover:bg-surface-2 disabled:opacity-30" disabled={index === lines.length - 1} aria-label="เลื่อนลง" onClick={() => move(index, 1)}><ChevronDown size={18} aria-hidden /></button>
-                  <button type="button" className="grid place-items-center w-11 h-11 rounded-lg text-[#a83442] hover:bg-rose-50" aria-label={`นำ ${product?.product_code ?? ''} ออก`} onClick={() => change(lines.filter(x => x.productId !== line.productId))}><X size={18} aria-hidden /></button>
+                  <button type="button" className="grid place-items-center w-11 h-11 rounded-lg danger-outline" aria-label={`นำ ${product?.product_code ?? ''} ออก`} onClick={() => change(lines.filter(x => x.productId !== line.productId))}><X size={18} aria-hidden /></button>
                 </div></td>
               </tr>;
             })}</tbody>
@@ -193,7 +193,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
                   <button type="button" className="grid place-items-center w-11 h-11 rounded-lg border border-line disabled:opacity-30" disabled={index === 0} aria-label="เลื่อนขึ้น" onClick={() => move(index, -1)}><ChevronUp size={18} aria-hidden /></button>
                   <button type="button" className="grid place-items-center w-11 h-11 rounded-lg border border-line disabled:opacity-30" disabled={index === lines.length - 1} aria-label="เลื่อนลง" onClick={() => move(index, 1)}><ChevronDown size={18} aria-hidden /></button>
                 </div>
-                <button type="button" className="min-h-11 px-3 text-sm text-[#a83442]" onClick={() => change(lines.filter(x => x.productId !== line.productId))}>นำรายการออก</button>
+                <button type="button" className="min-h-11 px-3 text-sm rounded-lg danger-outline" onClick={() => change(lines.filter(x => x.productId !== line.productId))}>นำรายการออก</button>
               </div>
             </li>;
           })}
@@ -208,7 +208,7 @@ export function PoEditor({ orderId, products, metrics, templates, initialTemplat
         <button type="button" className="button min-h-12" disabled={!ordered || Boolean(pending)} onClick={() => { setDialogError(''); if (problems.size) { void save(true); return; } setConfirmOpen(true); }}><Send size={17} aria-hidden /> {revising ? 'บันทึกการแก้ไข' : 'ยืนยันสั่งซื้อ'}</button>
       </div>
     </div>
-    {id && !revising && <button type="button" className="text-sm text-[#a83442] w-fit min-h-11 inline-flex items-center gap-1" onClick={() => { setDialogError(''); setDeleteOpen(true); }}><Trash2 size={15} aria-hidden /> ลบฉบับร่างนี้</button>}
+    {id && !revising && <button type="button" className="button danger-outline text-sm w-fit min-h-11" onClick={() => { setDialogError(''); setDeleteOpen(true); }}><Trash2 size={15} aria-hidden /> ลบฉบับร่างนี้</button>}
 
     <ConfirmDialog open={confirmOpen} title={revising ? "บันทึกการแก้ไขใบสั่งซื้อ?" : "ยืนยันสั่งซื้อ?"} confirmLabel={revising ? "บันทึกการแก้ไข" : "ยืนยันสั่งซื้อ"} pendingLabel={revising ? "กำลังบันทึก…" : "กำลังสร้างใบสั่งซื้อ…"} pending={pending === 'confirm'} error={dialogError}
       onClose={() => setConfirmOpen(false)} onConfirm={() => void save(true)}>

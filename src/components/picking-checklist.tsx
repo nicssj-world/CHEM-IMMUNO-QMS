@@ -60,7 +60,7 @@ export function PickingChecklist({id,status,initialLines,transactions,result}:{i
      <div><Link href="/issue?mode=prepare" className="text-sm underline text-teal-800">← รายการเบิกออก</Link>
       <h1 className="page-title mt-2">Picking Checklist</h1>
       <p className="muted text-sm">#{id.slice(0,8).toUpperCase()} · {closed?'ปิดรายการแล้ว':status==='cancelled'?'ยกเลิกแล้ว':status==='picking'?'กำลังหยิบ':'รอหยิบ'}</p></div>
-     {editable&&<button className="button secondary text-sm" type="button" onClick={removeGroup} disabled={pending}><Trash2 size={17} aria-hidden/> ลบรายการ</button>}
+     {editable&&<button className="button danger-outline text-sm" type="button" onClick={removeGroup} disabled={pending}><Trash2 size={17} aria-hidden/> ลบรายการ</button>}
    </header>
    {closed&&result}
    <section className="surface p-4 sm:p-6 grid gap-3">

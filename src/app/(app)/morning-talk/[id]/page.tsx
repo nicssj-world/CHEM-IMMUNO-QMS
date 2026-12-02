@@ -35,7 +35,7 @@ export default async function MorningTalkDetailPage({ params, searchParams }: { 
       <ConfirmForm action={cancelMorningTalk} className="grid gap-3 sm:grid-cols-[1fr_auto] items-end" message={`ยกเลิก “${talk.title}”? การยกเลิกแล้วแก้ไขหรือรับทราบเพิ่มไม่ได้ · ข้อมูลเดิมยังอยู่เป็นหลักฐาน`}>
         <input type="hidden" name="id" value={talk.id} />
         <label className="field">เหตุผลที่ยกเลิก<input className="input" name="reason" required maxLength={500} placeholder="เช่น จัดผิดวัน หรือรวมกับการประชุมอื่น" /></label>
-        <button className="button danger">ยกเลิก Morning Talk</button>
+        <button className="button danger-outline">ยกเลิก Morning Talk</button>
         <p className="muted text-xs sm:col-span-2">ไม่มีการลบจริง · งานที่มอบหมายยังคงค้างอยู่จนกว่าจะเสร็จหรือถูกยกเลิก</p>
       </ConfirmForm></section>}
   </main>;

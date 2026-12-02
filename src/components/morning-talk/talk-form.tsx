@@ -139,7 +139,7 @@ export function TalkForm({ mode, scopes, initial, membersByScope, previousByScop
         <div className="flex gap-1">
           <button type="button" className="button secondary px-3" aria-label={`เลื่อนข้อ ${index + 1} ขึ้น`} onClick={() => moveItem(index, -1)} disabled={index === 0}><ArrowUp size={16} aria-hidden /></button>
           <button type="button" className="button secondary px-3" aria-label={`เลื่อนข้อ ${index + 1} ลง`} onClick={() => moveItem(index, 1)} disabled={index === value.checklist.length - 1}><ArrowDown size={16} aria-hidden /></button>
-          <button type="button" className="button secondary px-3" aria-label={`ลบข้อ ${index + 1}`} onClick={() => set('checklist', value.checklist.filter((_, at) => at !== index))} disabled={item.completed}><Trash2 size={16} aria-hidden /></button>
+          <button type="button" className="button danger-outline px-3" aria-label={`ลบข้อ ${index + 1}`} onClick={() => set('checklist', value.checklist.filter((_, at) => at !== index))} disabled={item.completed}><Trash2 size={16} aria-hidden /></button>
         </div></li>)}</ul>
       <button type="button" className="button secondary justify-self-start" onClick={() => set('checklist', [...value.checklist, blankChecklist()])} disabled={value.checklist.length >= LIMITS.checklist}><Plus size={16} aria-hidden />เพิ่มรายการตรวจสอบ</button>
       {fieldError('checklist')}
@@ -158,7 +158,7 @@ export function TalkForm({ mode, scopes, initial, membersByScope, previousByScop
           <div className="grid gap-1"><label className="field">กำหนดส่ง<input className="input" type="date" value={action.due_date} onChange={event => patchAction(index, { due_date: event.target.value })} {...describe(`actions.${index}.due_date`)} /></label>{fieldError(`actions.${index}.due_date`)}</div>
         </div>
         <label className="field">หมายเหตุ<input className="input" value={action.note} maxLength={LIMITS.note} onChange={event => patchAction(index, { note: event.target.value })} /></label>
-        <button type="button" className="button secondary justify-self-start" onClick={() => (action.id ? patchAction(index, { cancel: true }) : set('actions', value.actions.filter((_, at) => at !== index)))}><Trash2 size={16} aria-hidden />{action.id ? 'ยกเลิกงานนี้' : 'ลบ'}</button>
+        <button type="button" className="button danger-outline justify-self-start" onClick={() => (action.id ? patchAction(index, { cancel: true }) : set('actions', value.actions.filter((_, at) => at !== index)))}><Trash2 size={16} aria-hidden />{action.id ? 'ยกเลิกงานนี้' : 'ลบ'}</button>
       </li>)}</ul>
       <button type="button" className="button secondary justify-self-start" onClick={() => set('actions', [...value.actions, blankAction()])} disabled={value.actions.length >= LIMITS.actions}><Plus size={16} aria-hidden />เพิ่มงาน</button>
       {fieldError('actions')}

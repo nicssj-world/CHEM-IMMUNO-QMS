@@ -23,6 +23,6 @@ export function EnvironmentCorrectionForm({ reading }: { reading: EnvironmentRea
   return <form onSubmit={submit} className="grid gap-2 border-t border-line pt-3"><div className="flex gap-3"><label><input type="radio" checked={kind === 'correction'} onChange={() => setKind('correction')}/> แก้ไขค่า</label><label><input type="radio" checked={kind === 'void'} onChange={() => setKind('void')}/> ยกเลิกข้อมูล</label></div>
     {kind === 'correction' && <div className="grid sm:grid-cols-2 gap-2"><label className="field">อุณหภูมิ °C<input className="input" inputMode="decimal" value={temp} onChange={event => setTemp(event.target.value)}/></label><label className="field">ความชื้น %RH<input className="input" inputMode="decimal" value={humidity} onChange={event => setHumidity(event.target.value)}/></label></div>}
     <label className="field">เหตุผล<input className="input" required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)}/></label>
-    {message && <p role="status" className="text-sm">{message}</p>}<button className="button secondary justify-self-start" disabled={pending}>{pending ? 'กำลังบันทึก…' : kind === 'void' ? 'ยืนยันยกเลิกข้อมูล' : 'ยืนยันแก้ไข'}</button>
+    {message && <p role="status" className="text-sm">{message}</p>}<button className={'button justify-self-start '+(kind === 'void' ? 'danger-outline' : 'secondary')} disabled={pending}>{pending ? 'กำลังบันทึก…' : kind === 'void' ? 'ยืนยันยกเลิกข้อมูล' : 'ยืนยันแก้ไข'}</button>
   </form>;
 }

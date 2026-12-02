@@ -107,6 +107,20 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .button.secondary { background: white; border-color: #b9cdd7; color: var(--ink); }
 .button.secondary:hover { background: #eef6f7; }
 .button.danger { background: #a83442; }
+.button.danger:hover { background: #8e2634; }
+/* Destructive entry points are outlined; final dialog confirmation stays solid. */
+.danger-outline, .button.danger-outline {
+  color: #a12d3b;
+  background: #fff5f5;
+  border: 1px solid #c96670;
+}
+.danger-outline:hover, .button.danger-outline:hover {
+  color: #86232e;
+  background: #ffe8eb;
+  border-color: #a83442;
+}
+.button.danger-outline:disabled[aria-busy="true"] { color: #a12d3b; background: #fff5f5; }
+.button.danger-outline .spinner { border-color: #e4b6bb; border-top-color: #a12d3b; }
 .button:disabled { opacity: .55; cursor: not-allowed; }
 .password-wrap { position: relative; }
 .password-wrap .input { padding-right: 52px; }

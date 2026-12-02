@@ -91,7 +91,7 @@ export default async function LocationDetailPage({ params, searchParams }: { par
       <ConfirmForm action={setLocationActive} className="grid gap-3 sm:grid-cols-[1fr_auto] items-end" message={location.active ? `ปิดการใช้งานตำแหน่ง ${location.code}?` : `เปิดใช้งานตำแหน่ง ${location.code} อีกครั้ง?`}>
         <input type="hidden" name="id" value={id}/><input type="hidden" name="active" value={String(!location.active)}/>
         <label className="field">{location.active ? 'เหตุผลที่ปิดการใช้งาน' : 'เหตุผลที่เปิดใช้งานอีกครั้ง'}<input className="input" name="reason" required maxLength={200} placeholder={location.active ? 'เช่น เลิกใช้ตู้นี้แล้ว' : 'เช่น นำกลับมาใช้'}/></label>
-        <button className={`button ${location.active ? 'danger' : ''}`}>{location.active ? 'ปิดการใช้งาน' : 'เปิดใช้งานอีกครั้ง'}</button>
+        <button className={`button ${location.active ? 'danger-outline' : ''}`}>{location.active ? 'ปิดการใช้งาน' : 'เปิดใช้งานอีกครั้ง'}</button>
         {location.active && <p className="muted text-xs sm:col-span-2">ปิดได้เมื่อไม่มีน้ำยาคงเหลือและไม่มีตำแหน่งย่อยที่ยังใช้งานอยู่ · ประวัติเดิมทั้งหมดยังคงอยู่</p>}
       </ConfirmForm>
     </section>}

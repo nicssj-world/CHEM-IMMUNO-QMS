@@ -61,7 +61,7 @@ export function PoTemplateEditor({ templateId, initialName, initialProductIds, u
           {editable && index < ids.length && <span className="flex shrink-0">
             <button type="button" className="grid place-items-center w-11 h-11 rounded-lg hover:bg-surface-2 disabled:opacity-30" disabled={index === 0} aria-label="เลื่อนขึ้น" onClick={() => move(index, -1)}><ChevronUp size={18} aria-hidden /></button>
             <button type="button" className="grid place-items-center w-11 h-11 rounded-lg hover:bg-surface-2 disabled:opacity-30" disabled={index === ids.length - 1} aria-label="เลื่อนลง" onClick={() => move(index, 1)}><ChevronDown size={18} aria-hidden /></button>
-            <button type="button" className="grid place-items-center w-11 h-11 rounded-lg text-[#a83442] hover:bg-rose-50" aria-label={`นำ ${product?.product_code ?? ''} ออก`} onClick={() => setIds(old => old.filter(x => x !== id))}><X size={18} aria-hidden /></button>
+            <button type="button" className="grid place-items-center w-11 h-11 rounded-lg danger-outline" aria-label={`นำ ${product?.product_code ?? ''} ออก`} onClick={() => setIds(old => old.filter(x => x !== id))}><X size={18} aria-hidden /></button>
           </span>}
           {editable && index >= ids.length && <span className="muted text-xs shrink-0">ดูได้อย่างเดียว</span>}
         </li>; })}
@@ -76,7 +76,7 @@ export function PoTemplateEditor({ templateId, initialName, initialProductIds, u
           {pending === 'save' ? <><span className="spinner" aria-hidden /><span role="status">กำลังบันทึก…</span></> : 'บันทึก Template'}</button>}
         {templateId && <Link href={`/purchase-orders?template=${templateId}`} className="button secondary min-h-12"><FilePlus2 size={17} aria-hidden /> ใช้สร้างใบสั่งซื้อ</Link>}
       </div>
-      {templateId && canManage && <button type="button" className="button secondary min-h-12 text-[#a83442]" onClick={() => { setDeleteError(''); setDeleteOpen(true); }}><Trash2 size={16} aria-hidden /> ลบ Template</button>}
+      {templateId && canManage && <button type="button" className="button danger-outline min-h-12" onClick={() => { setDeleteError(''); setDeleteOpen(true); }}><Trash2 size={16} aria-hidden /> ลบ Template</button>}
     </div>
     <ConfirmDialog open={deleteOpen} danger title={`ลบ Template “${initialName}”?`} confirmLabel="ลบ Template" pendingLabel="กำลังลบ…" pending={pending === 'delete'} error={deleteError}
       onClose={() => setDeleteOpen(false)} onConfirm={() => void remove()}>

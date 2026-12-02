@@ -45,7 +45,7 @@ export function CountRoundList({ title, items, emptyText }: { title: string; ite
       <h2 className="font-bold text-lg">{title}</h2>
       {removable.length > 0 && (selecting
         ? <div className="flex gap-2">
-            <button type="button" className="button danger min-h-11" disabled={!selected.length} onClick={() => { setError(''); setTarget(selected); }}><Trash2 size={16} aria-hidden /> ลบรอบที่เลือก ({selected.length})</button>
+            <button type="button" className="button danger-outline min-h-11" disabled={!selected.length} onClick={() => { setError(''); setTarget(selected); }}><Trash2 size={16} aria-hidden /> ลบรอบที่เลือก ({selected.length})</button>
             <button type="button" className="button secondary min-h-11" onClick={() => { setSelecting(false); setSelected([]); }}><X size={16} aria-hidden /> เลิกเลือก</button>
           </div>
         : <button type="button" className="button secondary min-h-11" onClick={() => setSelecting(true)}><ListChecks size={16} aria-hidden /> เลือกหลายรอบ</button>)}
@@ -66,7 +66,7 @@ export function CountRoundList({ title, items, emptyText }: { title: string; ite
           <span className={badge(item.state)}>{roundStateLabels[item.state]}</span>
           <ChevronRight size={18} className="shrink-0 muted" aria-hidden />
         </Link>
-        {!selecting && item.removable && <button type="button" className="grid place-items-center w-11 shrink-0 rounded-xl border border-line text-[#a83442] hover:bg-rose-50"
+        {!selecting && item.removable && <button type="button" className="grid place-items-center w-11 shrink-0 rounded-xl danger-outline"
           aria-label={`ลบรอบ ${item.createdAtText}`} onClick={() => { setError(''); setDone(''); setTarget([item.id]); }}><Trash2 size={18} aria-hidden /></button>}
       </li>)}
     </ul>

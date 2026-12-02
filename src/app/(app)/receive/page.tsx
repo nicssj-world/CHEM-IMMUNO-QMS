@@ -292,7 +292,7 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
             <input type="hidden" name="invoice_id" value={invoice.id}/>
             <p className="muted text-sm">ค้างรับ {outstanding.length} รายการ · ถ้าแก้ใบรับเข้าแล้วเกิดยอดค้าง ระบบจะเปิด Invoice ให้รับต่อได้</p>
             <label className="field">เหตุผล<textarea className="input min-h-20" name="reason" required maxLength={1000} placeholder="เช่น ผู้ขายแจ้งน้ำยาหมด ยกเลิกส่งส่วนที่เหลือ"/></label>
-            <div><SubmitButton className="button danger" label="ปิด Invoice แบบรับไม่ครบ" pendingLabel="กำลังบันทึก…"/></div>
+            <div><SubmitButton className="button danger-outline" label="ปิด Invoice แบบรับไม่ครบ" pendingLabel="กำลังบันทึก…"/></div>
           </ConfirmForm>
         </details>}
         {invoice.status === 'open' && missingLocations.map(w => <p key={w.id} className="error" role="alert">{w.name} ยังไม่มีตำแหน่งจัดเก็บ จึงรับน้ำยาของคลังนี้ไม่ได้ · {canSupervise(w.role) ? <Link href={'/locations?warehouse=' + w.code + '&return=' + back('/receive?invoice=' + invoice.id)}>เพิ่มตำแหน่งก่อนเริ่มสแกน</Link> : 'แจ้งหัวหน้างานให้เพิ่มตำแหน่ง'}</p>)}

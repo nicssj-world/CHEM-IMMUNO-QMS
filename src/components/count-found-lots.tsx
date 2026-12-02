@@ -19,7 +19,7 @@ export function CountFoundLots({ id, lots, locations, disabled, onChange }: {
         <option value="">เลือกตำแหน่ง</option>{locations.map(l => <option key={l.id} value={l.id}>{l.code}{l.name ? ` · ${l.name}` : ''}</option>)}
       </select></label>
       <div className="flex items-end gap-2 min-w-0"><label className="field flex-1 min-w-0" htmlFor={`${id}-lot-qty-${index}`}>จำนวน LOT นี้<input id={`${id}-lot-qty-${index}`} className="input min-h-11" inputMode="decimal" value={lot.quantity} onChange={e => change(index, 'quantity', e.target.value)} /></label>
-        {lots.length > 1 && <button type="button" className="button secondary min-h-11 min-w-11 !px-3" aria-label={`ลบ LOT ${index + 1}`} onClick={() => onChange(lots.filter((_, i) => i !== index))}><Trash2 size={18} aria-hidden /></button>}
+        {lots.length > 1 && <button type="button" className="button danger-outline min-h-11 min-w-11 !px-3" aria-label={`ลบ LOT ${index + 1}`} onClick={() => onChange(lots.filter((_, i) => i !== index))}><Trash2 size={18} aria-hidden /></button>}
       </div>
     </fieldset>)}
     <button type="button" className="button secondary min-h-11 w-fit" disabled={disabled || lots.length >= 500} onClick={() => onChange([...lots, { lot_number: '', expiry_date: '', location_id: '', quantity: '' }])}><Plus size={18} aria-hidden /> เพิ่ม LOT ที่พบ</button>
