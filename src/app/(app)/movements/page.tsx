@@ -81,7 +81,7 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
             </select>
           </label>
           <label className="field">เหตุผล <textarea className="input min-h-24" name="reason" required/></label>
-          <SubmitButton className="button danger" label="ยืนยันยกเลิกรายการ" pendingLabel="กำลังยกเลิกรายการ…"/>
+          <SubmitButton className="button danger-outline" label="ยืนยันยกเลิกรายการ" pendingLabel="กำลังยกเลิกรายการ…"/>
         </ConfirmForm>
       </div>
     </details>}
