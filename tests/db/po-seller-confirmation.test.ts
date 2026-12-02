@@ -16,6 +16,8 @@ const signatureA = 'data:image/png;base64,iVBORw0KGgo=';
 const signatureB = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
 const snapshotMigration = '20261201110000_ci_po_signature_snapshot.sql';
 const reviseMigration = '20261202103200_ci_po_revision_before_seller.sql';
+const supervisorMigration = '20261202104500_ci_po_supervisor_revision.sql';
+const admin2 = randomUUID(), supervisor = randomUUID(), limitedSupervisor = randomUUID(), otherStaff = randomUUID();
 async function connect(url = dbUrl.toString()) {
   const c = new Client({ connectionString: url }); await c.connect(); return c;
 }
@@ -39,10 +41,14 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const c = await connect();
     try {
       await c.query(await readFile('tests/db/bootstrap.sql','utf8'));
-      for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql') && n !== snapshotMigration && n !== reviseMigration).sort())
+      for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql') && n !== snapshotMigration && n !== reviseMigration && n !== supervisorMigration).sort())
         await c.query(await readFile(path.join('supabase/migrations',name),'utf8'));
       for (const [id,ephis,display,role,warehouses] of [
         [admin,'admin','Admin','admin',[1,2]],
+        [admin2,'admin2','Admin Two','admin',[1,2]],
+        [supervisor,'supervisor','Supervisor','supervisor',[1,2]],
+        [limitedSupervisor,'limitedsup','CHE Supervisor','supervisor',[1]],
+        [otherStaff,'otherstaff','Other Staff','staff',[1,2]],
         [seller,'seller','Seller One','viewer',[1,2]],
         [seller2,'seller2','Seller Two','viewer',[1,2]],
         [cheOnly,'cheonly','CHE Viewer','viewer',[1]],
@@ -65,7 +71,7 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const legacy = await createOrder(true,[che]);
     const preUpgradeDraft = await createOrder(false,[che]);
     const migration = await connect();
-    try { await migration.query(await readFile(path.join('supabase/migrations', snapshotMigration), 'utf8')); await migration.query(await readFile(path.join('supabase/migrations', reviseMigration), 'utf8')); } finally { await migration.end(); }
+    try { await migration.query(await readFile(path.join('supabase/migrations', snapshotMigration), 'utf8')); await migration.query(await readFile(path.join('supabase/migrations', reviseMigration), 'utf8')); await migration.query(await readFile(path.join('supabase/migrations', supervisorMigration), 'utf8')); } finally { await migration.end(); }
     const snapshot = (user:string,id:string) => actor(user,c=>c.query(
       'select signer_name_snapshot, signature_png_snapshot, confirmed_by, confirmed_at from ci_purchase_orders where id=$1',[id]));
     assert.equal((await snapshot(admin,legacy.id)).rows[0].signature_png_snapshot,null);
@@ -146,6 +152,24 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     assert.equal(revisedLines.rows[0].product_id,imm);
     assert.equal(Number(revisedLines.rows[0].order_quantity),2);
     await assert.rejects(revise(admin,0,[che],3),/CI_PO_REVISION_CHANGED/);
+    const managed = await createOrder(true,[che,imm]);
+    const managedChe = await createOrder(true,[che]);
+    const managedBefore = (await actor(admin,c=>c.query('select po_number,created_by,confirmed_at from ci_purchase_orders where id=$1',[managed.id]))).rows[0];
+    const manage = (u:string,id:string,revision:number,products:string[]) => rpc(u,'select ci_revise_purchase_order($1::jsonb) result',[JSON.stringify({id,expected_revision:revision,use_saved_signature:true,lines:products.map(product_id=>({product_id,order_quantity:2}))})]);
+    await assert.rejects(manage(otherStaff,managed.id,0,[che]),/CI_ACCESS_DENIED/);
+    await assert.rejects(manage(limitedSupervisor,managed.id,0,[che]),/CI_ACCESS_DENIED/);
+    await assert.rejects(manage(limitedSupervisor,managedChe.id,0,[che,imm]),/CI_ACCESS_DENIED/);
+    await saveSignature(admin2,signatureA);
+    await manage(admin2,managed.id,0,[che,imm]);
+    const managedSnapshot = (await snapshot(admin,managed.id)).rows[0];
+    assert.equal(managedSnapshot.confirmed_by,admin2);
+    assert.equal(managedSnapshot.signer_name_snapshot,'Admin Two');
+    assert.equal(managedSnapshot.signature_png_snapshot,signatureA);
+    assert.deepEqual((await actor(admin,c=>c.query('select po_number,created_by,confirmed_at from ci_purchase_orders where id=$1',[managed.id]))).rows[0],managedBefore);
+    await manage(supervisor,managed.id,1,[imm]);
+    assert.equal((await snapshot(admin,managed.id)).rows[0].signer_name_snapshot,'Supervisor');
+    assert.equal((await snapshot(admin,managed.id)).rows[0].signature_png_snapshot,null);
+    await manage(limitedSupervisor,managedChe.id,0,[che]);
     const original = await actor(admin,c=>c.query('select * from ci_purchase_order_lines where purchase_order_id=$1 order by id',[order.id]));
     const ledgerBefore = await actor(admin,c=>c.query('select count(*) n from ci_stock_movement_lines'));
     await assert.rejects(grant(seller,'seller',true),/CI_ACCESS_DENIED/);
@@ -157,6 +181,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     await assert.rejects(rpc(seller,'select ci_confirm_purchase_order_as_seller_revision($1,$2) result',[editable.id,0]),/CI_PO_REVISION_CHANGED/);
     await rpc(seller,'select ci_confirm_purchase_order_as_seller_revision($1,$2) result',[editable.id,1]);
     await assert.rejects(revise(admin,1,[che],3),/CI_PO_NOT_EDITABLE/);
+    await rpc(seller,'select ci_confirm_purchase_order_as_seller_revision($1,$2) result',[managed.id,2]);
+    await assert.rejects(manage(admin2,managed.id,2,[che]),/CI_PO_NOT_EDITABLE/);
     assert.equal(await eligible(cheOnly,order.id),false);
     assert.equal(await eligible(cheOnly,other.id),true);
     assert.equal(await eligible(seller,draft.id),false);

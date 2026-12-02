@@ -18,8 +18,10 @@ export default async function PurchaseOrderPage({ params, searchParams }: { para
   if (order.error) return <p className="error" role="alert">โหลดใบสั่งซื้อไม่สำเร็จ: {logUserMessage('po-detail', order.error)} · โหลดหน้าใหม่อีกครั้ง</p>;
   if (!order.data) notFound();
   const { header, lines } = order.data;
-  const writable = orderWarehouseIds(access);
-  const canEdit = header.status === 'ordered' && !header.acknowledged_at && header.created_by === access.userId && lines.length > 0 && lines.every(l => writable.includes(Number(l.warehouse_id)));
+  const isCreator = header.created_by === access.userId;
+  const editAccess = isCreator ? access : { ...access, warehouses: access.warehouses.filter(w => canSupervise(w.role)) };
+  const writable = orderWarehouseIds(editAccess);
+  const canEdit = header.status === 'ordered' && !header.acknowledged_at && lines.length > 0 && lines.every(l => writable.includes(Number(l.warehouse_id)));
   const editing = canEdit && query.edit === '1';
   if (header.status !== 'draft' && !editing) {
     // A confirmed order always shows its saved snapshot, never today's stock or ROP.
@@ -32,7 +34,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: { para
       <PoDocument key={`${header.id}:${header.order_revision}`} header={header} lines={lines} created={Boolean(query.created)} canCancel={canCancel} canSellerConfirm={canSellerConfirm} canEdit={canEdit} revised={query.revised === '1'} />
     </>;
   }
-  const [catalog, templates] = await Promise.all([loadCatalog(client, access, lines.map(l => l.product_id)), loadTemplates(client)]);
+  const [catalog, templates] = await Promise.all([loadCatalog(client, editing ? editAccess : access, lines.map(l => l.product_id)), loadTemplates(client)]);
   const metrics = catalog.data ? await loadMetrics(client, catalog.data.map(p => p.id)) : { data: null, error: null };
   const error = catalog.error ?? templates.error ?? metrics.error;
   if (error || !catalog.data || !templates.data || !metrics.data) return <p className="error" role="alert">โหลดข้อมูลใบสั่งซื้อไม่สำเร็จ: {logUserMessage('po-draft', error)} · โหลดหน้าใหม่อีกครั้ง</p>;

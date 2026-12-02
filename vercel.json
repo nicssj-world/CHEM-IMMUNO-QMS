@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "feat/zero-count-po-exports-20261201": false,
-      "fix/po-seller-signature-20261201": false
+      "fix/po-seller-signature-20261201": false,
+      "fix/po-admin-revision-access-20261202": false
     }
   }
 }
