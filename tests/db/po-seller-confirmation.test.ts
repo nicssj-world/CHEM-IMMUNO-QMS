@@ -41,6 +41,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     const c = await connect();
     try {
       await c.query(await readFile('tests/db/bootstrap.sql','utf8'));
+      // Exercise the exact storage RLS policies in disposable SQL, not the remote Storage API.
+      await c.query("create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text); alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,update,delete on storage.objects to authenticated;");
       for (const name of (await readdir('supabase/migrations')).filter(n=>n.endsWith('.sql') && n !== snapshotMigration && n !== reviseMigration && n !== supervisorMigration).sort())
         await c.query(await readFile(path.join('supabase/migrations',name),'utf8'));
       for (const [id,ephis,display,role,warehouses] of [
@@ -177,6 +179,13 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     assert.equal(await eligible(seller,order.id),false);
     await grant(admin,'seller',true); await grant(admin,'seller2',true); await grant(admin,'cheonly',true);
     assert.equal(await eligible(seller,order.id),true);
+    const deliveryAccess=(u:string,id:string,upload:boolean)=>rpc<boolean>(u,'select ci_po_delivery_access($1,$2) result',[id,upload]);
+    const objectName=order.id+'/'+randomUUID()+'_ZGVsaXZlcnkueGxzeA';
+    const attach=(u:string)=>actor(u,c=>c.query("insert into storage.objects(bucket_id,name) values('ci-po-delivery-excel',$1)",[objectName]));
+    const readAttachments=(u:string)=>actor(u,c=>c.query("select name from storage.objects where bucket_id='ci-po-delivery-excel' and name=$1",[objectName]));
+    assert.equal(await deliveryAccess(seller,order.id,true),false);
+    await assert.rejects(attach(seller),/row-level security/);
+
     await assert.rejects(confirmSigned(seller,editable.id),/CI_PO_REVISION_CHANGED/);
     await assert.rejects(rpc(seller,'select ci_confirm_purchase_order_as_seller_revision($1,$2) result',[editable.id,0]),/CI_PO_REVISION_CHANGED/);
     await rpc(seller,'select ci_confirm_purchase_order_as_seller_revision($1,$2) result',[editable.id,1]);
@@ -197,6 +206,19 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     await assert.rejects(confirmSigned(denied,order.id),/CI_ACCESS_DENIED/);
     const [a,b] = await Promise.all([confirmSigned(seller,order.id),confirmSigned(seller2,order.id)]);
     assert.deepEqual(a,b); assert.ok((a.acknowledged_by === seller || a.acknowledged_by === seller2));
+    const otherSeller=a.acknowledged_by===seller?seller2:seller;
+    assert.equal(await deliveryAccess(a.acknowledged_by,order.id,true),true);
+    assert.equal(await deliveryAccess(otherSeller,order.id,true),false);
+    assert.equal(await deliveryAccess(admin,order.id,true),false);
+    assert.equal(await deliveryAccess(cheOnly,order.id,false),false);
+    await assert.rejects(attach(otherSeller),/row-level security/);
+    await assert.rejects(attach(admin),/row-level security/);
+    await attach(a.acknowledged_by);
+    assert.equal((await readAttachments(admin)).rowCount,1);
+    assert.equal((await readAttachments(a.acknowledged_by)).rowCount,1);
+    assert.equal((await readAttachments(cheOnly)).rowCount,0);
+    assert.equal((await actor(a.acknowledged_by,c=>c.query("delete from storage.objects where name=$1",[objectName]))).rowCount,0);
+
     assert.ok(a.acknowledged_at); assert.ok(['Seller One','Seller Two'].includes(a.acknowledged_by_name));
     assert.equal(a.acknowledged_signature_png_snapshot,a.acknowledged_by === seller ? signatureB : signatureA);
     assert.deepEqual(await confirm(seller,order.id),a);
@@ -220,6 +242,8 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     assert.equal(await eligible(seller,other.id),false);
     await assert.rejects(confirm(seller,other.id),/CI_ACCESS_DENIED/);
     await rpc(admin,'select ci_cancel_purchase_order($1) result',[order.id]);
+    assert.equal(await deliveryAccess(a.acknowledged_by,order.id,true),false);
+    assert.equal((await readAttachments(admin)).rowCount,1);
     await assert.rejects(confirm(seller2,order.id),/CI_PO_SELLER_NOT_ORDERED/);
     const history = await actor(admin,c=>c.query('select status,acknowledged_by,acknowledged_by_name,acknowledged_at from ci_purchase_orders where id=$1',[order.id]));
     assert.equal(history.rows[0].status,'cancelled');

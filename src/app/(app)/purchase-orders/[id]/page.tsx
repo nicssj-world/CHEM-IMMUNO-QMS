@@ -6,6 +6,7 @@ import { logUserMessage } from '@/lib/messages';
 import { formatThaiDateTime } from '@/lib/format';
 import { PoEditor } from '@/components/po-editor';
 import { PoDocument } from '@/components/po-document';
+import { loadDeliveryFiles } from '@/lib/po-delivery-server';
 
 export default async function PurchaseOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; edit?: string; revised?: string }> }) {
   const { id } = await params;
@@ -29,9 +30,10 @@ export default async function PurchaseOrderPage({ params, searchParams }: { para
       || [...new Set(lines.map(l => Number(l.warehouse_id)))].every(wh => access.warehouses.some(w => Number(w.id) === wh && canSupervise(w.role))));
     const confirmation = header.status === 'ordered' && !header.acknowledged_at ? await client.rpc('ci_can_seller_confirm_purchase_order', { p_id: id }) : null;
     const canSellerConfirm = confirmation?.data === true && !confirmation.error;
+    const delivery = header.acknowledged_at ? await loadDeliveryFiles(client,id) : null;
     return <>
       {confirmation?.error && <p className="error print-hide" role="alert">ตรวจสอบสิทธิ์ยืนยันใบสั่งซื้อไม่สำเร็จ · โหลดหน้าใหม่อีกครั้ง</p>}
-      <PoDocument key={`${header.id}:${header.order_revision}`} header={header} lines={lines} created={Boolean(query.created)} canCancel={canCancel} canSellerConfirm={canSellerConfirm} canEdit={canEdit} revised={query.revised === '1'} />
+      <PoDocument key={`${header.id}:${header.order_revision}`} header={header} lines={lines} created={Boolean(query.created)} canCancel={canCancel} canSellerConfirm={canSellerConfirm} canEdit={canEdit} revised={query.revised === '1'} delivery={delivery} />
     </>;
   }
   const [catalog, templates] = await Promise.all([loadCatalog(client, editing ? editAccess : access, lines.map(l => l.product_id)), loadTemplates(client)]);
