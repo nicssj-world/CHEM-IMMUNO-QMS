@@ -60,6 +60,9 @@ declare v_actor uuid; v_po text; v_draft public.ci_receive_wizard_drafts%rowtype
   v_exists boolean; v_id uuid; v_invoice_id uuid; v_existing boolean:=false;
 begin
   v_actor:=ci_private.ci_receive_draft_require_actor();
+  perform ci_private.ci_receive_draft_header_check(p_vendor,p_number,p_date,null);
+  -- Lock in the same order as finalization (bill before PO) to avoid deadlocks.
+  perform pg_advisory_xact_lock(hashtext(p_vendor::text),hashtext(lower(btrim(p_number))));
   select po_number into v_po from public.ci_purchase_orders where id=p_po for update;
   if not found or not ci_private.po_can_receive(p_po) then raise exception 'CI_ACCESS_DENIED' using errcode='42501'; end if;
   if p_key is null or p_key !~ '^[0-9a-f-]{36}_[A-Za-z0-9_-]{1,200}$' or to_regclass('storage.objects') is null then
@@ -76,8 +79,6 @@ begin
     where p.id=(l->>'productId')::uuid and p.active and ci_private.has_role(p.warehouse_id,array['admin','supervisor','staff']))) then
     raise exception 'CI_ACCESS_DENIED' using errcode='42501';
   end if;
-  -- Same lock as the existing finalization path, plus the PO row lock above.
-  perform pg_advisory_xact_lock(hashtext(p_vendor::text),hashtext(lower(btrim(p_number))));
   select * into r from ci_private.po_delivery_receipts where po_id=p_po and file_key=p_key;
   if found then
     if r.vendor_id<>p_vendor or lower(btrim(r.invoice_number))<>lower(btrim(p_number)) or r.invoice_date<>p_date then
@@ -102,23 +103,15 @@ begin
       end if;
       v_invoice_id:=v_invoice.id; v_existing:=true;
     else
-      -- Do not overwrite or seize an existing manual draft belonging to anyone.
-      select * into v_draft from public.ci_receive_wizard_drafts where vendor_id=p_vendor
-        and lower(btrim(invoice_number))=lower(btrim(p_number)) and status='draft'
-        order by created_at limit 1;
-      if found then
-        if v_draft.created_by<>v_actor then raise exception 'CI_PO_DELIVERY_DRAFT_BUSY'; end if;
-        if v_draft.po_number is distinct from v_po or v_draft.invoice_date<>p_date then raise exception 'CI_PO_DELIVERY_BILL_CONFLICT'; end if;
-        if exists(select 1 from jsonb_array_elements(v_draft.lines) l where not exists(
-          select 1 from public.ci_products p join public.ci_purchase_order_lines ol on ol.warehouse_id=p.warehouse_id and ol.purchase_order_id=p_po
-          where p.id=(l->>'productId')::uuid and ci_private.has_role(p.warehouse_id,array['admin','supervisor','staff']))) then
-          raise exception 'CI_ACCESS_DENIED' using errcode='42501';
-        end if;
-        v_id:=v_draft.id; v_existing:=true;
-      else
-        v_id:=ci_private.ci_create_receive_draft(p_vendor,p_number,p_date,v_po);
-        perform ci_private.ci_save_receive_draft(v_id,jsonb_build_object('vendorId',p_vendor,'invoiceNumber',btrim(p_number),'invoiceDate',p_date,'poNumber',v_po),p_lines,p_assessment,2::smallint);
+      -- Existing manual drafts are not automatically adopted: their contents
+      -- may differ from this bill and could be concurrently edited.
+      if exists(select 1 from public.ci_receive_wizard_drafts where vendor_id=p_vendor
+        and lower(btrim(invoice_number))=lower(btrim(p_number)) and status='draft') then
+        raise exception 'CI_PO_DELIVERY_MANUAL_DRAFT';
       end if;
+      insert into public.ci_receive_wizard_drafts(created_by,vendor_id,invoice_number,invoice_date,po_number)
+        values(v_actor,p_vendor,btrim(p_number),p_date,v_po) returning id into v_id;
+      perform ci_private.ci_save_receive_draft(v_id,jsonb_build_object('vendorId',p_vendor,'invoiceNumber',btrim(p_number),'invoiceDate',p_date,'poNumber',v_po),p_lines,p_assessment,2::smallint);
     end if;
   end if;
   if v_id is not null then
@@ -199,3 +192,15 @@ revoke all on function ci_private.po_can_receive(uuid),ci_private.guard_po_deliv
  from public,anon,authenticated;
 grant execute on function ci_private.po_claim_delivery(uuid,text,uuid,text,date,jsonb,jsonb),ci_private.po_delivery_queue(uuid,uuid),ci_private.po_received_quantities(uuid),
  public.ci_po_claim_delivery(uuid,text,uuid,text,date,jsonb,jsonb),public.ci_po_delivery_queue(uuid,uuid),public.ci_po_received_quantities(uuid) to authenticated;
+
+-- Only the owner can ask whether their receiving draft has a locked delivery source.
+create function ci_private.po_delivery_draft_locked(p_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select auth.uid() is not null and exists(select 1 from ci_private.po_delivery_receipts r
+    join public.ci_receive_wizard_drafts d on d.id=r.draft_id
+    where d.id=p_id and d.created_by=auth.uid())
+$$;
+create function public.ci_po_delivery_draft_locked(p_id uuid)
+returns boolean language sql stable set search_path='' as $$ select ci_private.po_delivery_draft_locked($1) $$;
+revoke all on function ci_private.po_delivery_draft_locked(uuid),public.ci_po_delivery_draft_locked(uuid) from public,anon,authenticated;
+grant execute on function ci_private.po_delivery_draft_locked(uuid),public.ci_po_delivery_draft_locked(uuid) to authenticated;

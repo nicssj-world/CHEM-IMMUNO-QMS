@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireAccess, canMutate } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { readAll } from '@/lib/stock-count-data';
 import { logUserMessage } from '@/lib/messages';
 import { assessmentError, toAssessmentPayload, type AssessmentInput } from '@/lib/receipt-assessment';
 import { supplierChecklistError } from '@/lib/supplier-bill-import';
@@ -70,11 +71,11 @@ export async function finalizeReceivingWizard(
     return {ok:false,message:'รับไม่ครบตาม Excel กรุณาระบุพบปัญหาที่ความถูกต้องของรายการในแบบประเมิน'};
   const {access,client}=await authorizedClient();
   if (!client) return {ok:false,message:'ยังไม่ได้ตั้งค่า Supabase'};
-  const scopedProducts=(await client.from('ci_products')
-    .select('id,warehouse_id,product_code,display_name,default_location_id')
+  const scopedProducts=(await readAll<WizardProduct>((from,to)=>client.from('ci_products')
+    .select('id,warehouse_id,product_code,display_name,default_location_id',{count:'exact'})
     .eq('active',true).in('warehouse_id',access.warehouses.filter(w=>canMutate(w.role)).map(w=>Number(w.id)))
-    .limit(1000)).data as WizardProduct[]|null;
-  const scopedLocations=(await client.from('ci_locations').select('id,code,name').eq('active',true).limit(1000)).data as WizardLocation[]|null;
+    .order('id').range(from,to))).data;
+  const scopedLocations=(await readAll<WizardLocation>((from,to)=>client.from('ci_locations').select('id,warehouse_id,code,name',{count:'exact'}).eq('active',true).order('id').range(from,to))).data;
   if (!scopedProducts || !scopedLocations) return {ok:false,message:'ไม่สามารถตรวจสอบทะเบียนน้ำยาและตำแหน่งได้'};
   const lineProblem=wizardLineError(incoming,scopedProducts,scopedLocations);
   if (lineProblem) return {ok:false,message:lineProblem};

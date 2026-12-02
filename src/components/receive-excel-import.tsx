@@ -70,7 +70,7 @@ export function ReceiveExcelImport({ vendorId, products, supervisedWarehouses, s
 
   function handleResult(result: SupplierExcelImportResult) {
     if (result.ok) {
-      try { sessionStorage.removeItem(PENDING_KEY); } catch { /* unavailable */ }
+      if(!source) {try { sessionStorage.removeItem(PENDING_KEY); } catch { /* unavailable */ }}
       setIssues([]);
       router.replace('/receive?'+(result.existingInvoice?'invoice':'draft')+'=' + encodeURIComponent(result.id));
       router.refresh();

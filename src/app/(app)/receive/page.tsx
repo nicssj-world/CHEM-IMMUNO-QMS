@@ -121,8 +121,9 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
       : undefined;
     // Remount when switching between new / existing drafts in the same route.
     const queue=client&&!activeDraft?await loadDeliveryQueue(client):null;
+    const source=client&&activeDraft?await client.rpc('ci_po_delivery_draft_locked',{p_id:activeDraft.id}):null;
     return <main className="grid gap-4">{queue&&<PoDeliveryQueue items={queue.data} error={queue.error}/>}<ReceivingWizard key={activeDraft?.id ?? 'new'} vendors={vendors} products={products} locations={locations}
-      initialDraft={activeDraft as WizardDraft|null} recentInvoices={invoices}
+      initialDraft={activeDraft as WizardDraft|null} deliveryLocked={source?.data===true} recentInvoices={invoices}
       recentDrafts={draftRows??[]} recentLocationByProduct={wizardRecentLocations}
       canAddVendor={vendorLinkAllowed} locationManageHref={locationManageHref}
       supervisedWarehouses={supervisedWarehouses}/></main>;

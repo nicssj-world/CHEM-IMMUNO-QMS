@@ -31,7 +31,7 @@ export async function importPoDeliveryDraft(vendorId:string,orderId:string,key:s
   const access=await requireAccess();
   const client=await createClient();
   if(!client || !access.warehouses.some(w=>canMutate(w.role))) return {ok:false,message:'ไม่มีสิทธิ์รับน้ำยาเข้าคลัง'};
-  const queue=await loadDeliveryQueue(client,orderId);
+  const queue=await loadDeliveryQueue(client,orderId.toLowerCase());
   const item=queue.data.find(x=>x.key===key);
   if(queue.error || !item?.canReceive) return {ok:false,message:'ไม่มีสิทธิ์รับเข้าจากใบสั่งซื้อนี้'};
   if(item.invoiceId) return {ok:true,id:item.invoiceId,existingInvoice:true};
@@ -176,7 +176,7 @@ async function importExcel(
     const {data,error}=await client.rpc('ci_po_claim_delivery',{p_po:source.orderId,p_key:source.key,p_vendor:vendorId,p_number:bill.invoiceNumber,p_date:bill.invoiceDate,p_lines:grouped.lines,p_assessment:DEFAULT_ASSESSMENT});
     if(error || !data?.id) {
       const message=error?.message??'';
-      return {ok:false,message:message.includes('CI_PO_DELIVERY_DRAFT_BUSY')?'มีเจ้าหน้าที่คนอื่นกำลังรับเข้า Invoice นี้':message.includes('CI_PO_DELIVERY_BILL_CONFLICT')?'Invoice นี้เชื่อมกับ PO หรือข้อมูลผู้ขาย/วันที่อื่นอยู่แล้ว กรุณาตรวจสอบ Invoice เดิม':message.includes('CI_ACCESS_DENIED')?'ไม่มีสิทธิ์รับเข้าทุกคลังในใบส่งของ หรือมีน้ำยานอกกลุ่มคลังของ PO':'สร้างร่างจากใบส่งของไม่สำเร็จ กรุณาโหลดหน้าใหม่และลองอีกครั้ง'};
+      return {ok:false,message:message.includes('CI_PO_DELIVERY_MANUAL_DRAFT')?'มีร่าง Invoice เดิมอยู่แล้ว กรุณาดำเนินการร่างเดิมให้เสร็จ แล้วกลับมาเชื่อมใบส่งของ (ไม่สร้างร่างซ้ำ)':message.includes('CI_PO_DELIVERY_DRAFT_BUSY')?'มีเจ้าหน้าที่คนอื่นกำลังรับเข้า Invoice นี้':message.includes('CI_PO_DELIVERY_BILL_CONFLICT')?'Invoice นี้เชื่อมกับ PO หรือข้อมูลผู้ขาย/วันที่อื่นอยู่แล้ว กรุณาตรวจสอบ Invoice เดิม':message.includes('CI_ACCESS_DENIED')?'ไม่มีสิทธิ์รับเข้าทุกคลังในใบส่งของ หรือมีน้ำยานอกกลุ่มคลังของ PO':'สร้างร่างจากใบส่งของไม่สำเร็จ กรุณาโหลดหน้าใหม่และลองอีกครั้ง'};
     }
     revalidatePath('/receive'); revalidatePath('/purchase-orders/'+source.orderId);
     return {ok:true,id:String(data.id),existingInvoice:data.existingInvoice===true,existingDraft:data.existingDraft===true};
