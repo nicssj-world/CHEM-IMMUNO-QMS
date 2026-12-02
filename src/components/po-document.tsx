@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CircleCheck, FileSpreadsheet, Pencil, Printer, XCircle } from 'lucide-react';
 import { ConfirmDialog } from './confirm-dialog';
 import { PoDeliveryFiles } from './po-delivery-files';
-import type { DeliveryFiles } from '@/lib/po-delivery';
+import type { DeliveryFiles, ReceivedQuantity } from '@/lib/po-delivery';
 import { cancelPurchaseOrder, confirmPurchaseOrderAsSeller, type SellerConfirmation } from '@/app/actions/purchase-orders';
 import type { OrderDocumentHeader, OrderLine } from '@/lib/purchase-order-data';
 import { poStatusLabels, printableLines, purchaseOrderFilename, ropText } from '@/lib/purchase-orders';
@@ -16,7 +16,7 @@ import { unitLabel } from '@/lib/units';
 const fmt = (n: number | string | null) => n === null ? '—' : Number(n).toLocaleString('th-TH', { maximumFractionDigits: 3 });
 
 /** The saved order (snapshot only). Screen shows every line; the printout leaves out zero-quantity lines. */
-export function PoDocument({ header, lines, created, canCancel, canSellerConfirm, canEdit, revised = false, delivery = null }: { header: OrderDocumentHeader; lines: OrderLine[]; created: boolean; canCancel: boolean; canSellerConfirm: boolean; canEdit: boolean; revised?: boolean; delivery?: DeliveryFiles | null }) {
+export function PoDocument({ header, lines, created, canCancel, canSellerConfirm, canEdit, revised = false, delivery = null, received = null }: { header: OrderDocumentHeader; lines: OrderLine[]; created: boolean; canCancel: boolean; canSellerConfirm: boolean; canEdit: boolean; revised?: boolean; delivery?: DeliveryFiles | null; received?:{data:ReceivedQuantity[];error:boolean}|null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -100,6 +100,7 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
       {confirmedAt && <p className="text-sm"><span>ผู้ยืนยัน: {confirmedName}</span><span className="block muted">{formatThaiDateTime(confirmedAt)}</span></p>}
     </section>}
     {confirmedAt && delivery && <PoDeliveryFiles orderId={header.id} delivery={delivery} uploaderName={confirmedName} />}
+    {received&&<PoReceivingProgress lines={lines} received={received}/>}
     <article className="po-document surface min-w-0 p-5 sm:p-8 grid gap-5">
       <header className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start border-b border-line pb-4">
         <div className="flex gap-3 items-start">
@@ -167,4 +168,20 @@ export function PoDocument({ header, lines, created, canCancel, canSellerConfirm
       <p>เลขที่และข้อมูลเดิมยังเก็บไว้ในประวัติ · หากต้องแก้ไข ให้สร้างใบสั่งซื้อใหม่</p>
     </ConfirmDialog>
   </main>;
+}
+
+function PoReceivingProgress({lines,received}:{lines:OrderLine[];received:{data:ReceivedQuantity[];error:boolean}}) {
+  if(received.error) return <p className="error print-hide" role="alert">อ่านยอดรับเข้าจากใบส่งของไม่สำเร็จ</p>;
+  const quantities=new Map(received.data.map(r=>[r.productId,Number(r.received)]));
+  const rows=lines.filter(l=>Number(l.order_quantity)>0).map(l=>({line:l,ordered:Number(l.order_quantity),actual:quantities.get(l.product_id)??0}));
+  const complete=rows.filter(r=>r.actual>=r.ordered).length;
+  const any=rows.some(r=>r.actual>0);
+  return <section className="surface print-hide p-4 grid gap-3" aria-label="ติดตามยอดรับเข้า">
+    <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">ติดตามยอดรับเข้าจากใบส่งของ</h3><span className="badge">{rows.length&&complete===rows.length?'รับครบ':any?'รับเข้าบางส่วน':'รอรับเข้า'}</span></div>
+    <p className="text-sm">รับครบ {complete}/{rows.length} รายการ · คำนวณจากยอดรับจริงของ Invoice ที่เชื่อมกับใบส่งของ หักรายการย้อนกลับแล้ว</p>
+    <progress className="w-full h-2" value={complete} max={Math.max(1,rows.length)}/>
+    <details><summary className="cursor-pointer font-medium text-sm">ดูจำนวนรับและค้างรับรายน้ำยา</summary>
+      <div className="overflow-x-auto mt-2"><table className="w-full text-sm"><thead><tr><th className="text-left p-2">น้ำยา</th><th className="text-right p-2">สั่ง</th><th className="text-right p-2">รับแล้ว</th><th className="text-right p-2">ค้างรับ</th><th className="text-left p-2">หน่วย</th></tr></thead><tbody>{rows.map(r=><tr key={r.line.id} className="border-t border-line"><td className="p-2">{r.line.product_code_snapshot} · {r.line.product_name_snapshot}{r.actual>r.ordered&&<span className="block text-xs text-amber-700">รับเกินจำนวนสั่ง</span>}</td><td className="text-right p-2">{fmt(r.ordered)}</td><td className="text-right p-2">{fmt(r.actual)}</td><td className="text-right p-2">{fmt(Math.max(0,r.ordered-r.actual))}</td><td className="p-2">{unitLabel(r.line.unit_snapshot??'')}</td></tr>)}</tbody></table></div>
+    </details>
+  </section>;
 }

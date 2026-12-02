@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { DELIVERY_LIMIT, type DeliveryFiles } from '@/lib/po-delivery';
 import { formatThaiDateTime } from '@/lib/format';
+import { deliveryReceiptLabel } from '@/lib/po-delivery';
+import { DeliveryReceiptAction } from './po-delivery-queue';
 
 export function PoDeliveryFiles({orderId, delivery, uploaderName}:{orderId:string;delivery:DeliveryFiles;uploaderName:string|null}) {
   const router=useRouter();
@@ -38,14 +40,18 @@ export function PoDeliveryFiles({orderId, delivery, uploaderName}:{orderId:strin
     <h3 className="font-semibold flex items-center gap-2"><FileSpreadsheet size={18} aria-hidden /> ใบส่งของ (Excel)</h3>
     {delivery.error && <p className="error" role="alert">โหลดใบส่งของไม่สำเร็จ · กรุณาโหลดหน้าใหม่</p>}
     {!delivery.error && !delivery.files.length && <p className="muted text-sm">ยังไม่มีไฟล์ใบส่งของ</p>}
-    {delivery.files.map(item=><div key={item.key} className="border border-line rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+    {delivery.receiptError&&<p className="error text-sm" role="alert">อ่านสถานะรับเข้าไม่สำเร็จ</p>}
+    {delivery.files.map(item=>{const receipt=delivery.receipts?.find(r=>r.key===item.key);return <div key={item.key} className="border border-line rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm break-all">{item.filename}</p>
         <p className="muted text-xs">{uploaderName && uploaderName+' · '}{formatThaiDateTime(item.uploadedAt)}{item.size!==null?' · '+Math.max(1,Math.round(item.size/1024))+' KB':''}</p>
+              {receipt&&<p className="text-sm">{deliveryReceiptLabel(receipt)}</p>}
       </div>
       <a className="button secondary min-h-11 shrink-0" href={endpoint+'?file='+encodeURIComponent(item.key)}><Download size={16} aria-hidden /> ดาวน์โหลด</a>
-    </div>)}
+      {receipt&&<DeliveryReceiptAction item={{...receipt,filename:item.filename}}/>}
+    </div>})}
     {delivery.canUpload && <div className="grid gap-2">
+      <p className="muted text-xs">ใช้ไฟล์ .xlsx รูปแบบ Bill สำหรับรับเข้าโดยตรง · ไฟล์ .xls ใช้ดาวน์โหลดได้เท่านั้น</p>
       <label className="field">แนบไฟล์ใบส่งของ (.xlsx หรือ .xls ไม่เกิน 4 MB ต่อไฟล์)
         <input ref={input} type="file" className="input min-w-0" accept=".xlsx,.xls" disabled={pending}
           onChange={e=>{setFile(e.target.files?.[0]??null);setError('');setNotice('');}} />

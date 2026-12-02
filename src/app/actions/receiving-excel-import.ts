@@ -1,6 +1,9 @@
 'use server';
 
 import { randomUUID } from 'node:crypto';
+import { DELIVERY_BUCKET, DELIVERY_LIMIT } from '@/lib/po-delivery';
+import { deliveryFilename, deliveryUuid, loadDeliveryQueue } from '@/lib/po-delivery-server';
+import { readAll } from '@/lib/stock-count-data';
 import ExcelJS from 'exceljs';
 import { revalidatePath } from 'next/cache';
 import { requireAccess, canMutate } from '@/lib/auth';
@@ -13,18 +16,40 @@ import { buildImportedWizardLines, parseSupplierBillTable,
 import { resolveSupplierProducts, type UnmatchedSupplierProduct } from '@/lib/supplier-identifier';
 
 export type SupplierExcelImportResult =
-  | { ok: true; id: string; existingDraft?: boolean }
+  | { ok: true; id: string; existingDraft?: boolean; existingInvoice?: boolean }
   | { ok: false; message: string }
   | { ok: false; needsResolution: true; message: string;
       invoiceNumber: string; totalRows: number; matchedRows: number;
       items: UnmatchedSupplierProduct[] };
 
-export async function importSupplierExcelDraft(
-  vendorId: string, file: File,
+export async function importSupplierExcelDraft(vendorId: string, file: File): Promise<SupplierExcelImportResult> {
+  return importExcel(vendorId,file);
+}
+
+export async function importPoDeliveryDraft(vendorId:string,orderId:string,key:string):Promise<SupplierExcelImportResult> {
+  if(!deliveryUuid.test(orderId) || !deliveryFilename(key)) return {ok:false,message:'ไม่พบไฟล์ใบส่งของ'};
+  const access=await requireAccess();
+  const client=await createClient();
+  if(!client || !access.warehouses.some(w=>canMutate(w.role))) return {ok:false,message:'ไม่มีสิทธิ์รับน้ำยาเข้าคลัง'};
+  const queue=await loadDeliveryQueue(client,orderId.toLowerCase());
+  const item=queue.data.find(x=>x.key===key);
+  if(queue.error || !item?.canReceive) return {ok:false,message:'ไม่มีสิทธิ์รับเข้าจากใบสั่งซื้อนี้'};
+  if(item.invoiceId) return {ok:true,id:item.invoiceId,existingInvoice:true};
+  if(item.draftId) return {ok:true,id:item.draftId,existingDraft:true};
+  if(item.status==='draft') return {ok:false,message:'เจ้าหน้าที่ '+(item.draftOwner??'คนอื่น')+' กำลังรับเข้าใบส่งของนี้'};
+  if(!item.filename.toLowerCase().endsWith('.xlsx')) return {ok:false,message:'ไฟล์ .xls ต้องบันทึกเป็น .xlsx ก่อนจึงจะนำเข้าระบบรับเข้าได้'};
+  const downloaded=await client.storage.from(DELIVERY_BUCKET).download(orderId.toLowerCase()+'/'+key);
+  if(downloaded.error || !downloaded.data) return {ok:false,message:'อ่านไฟล์ใบส่งของไม่สำเร็จ'};
+  if(downloaded.data.size>DELIVERY_LIMIT) return {ok:false,message:'ไฟล์มีขนาดเกิน 4 MB'};
+  return importExcel(vendorId,new File([downloaded.data],item.filename),{orderId,key,poNumber:item.poNumber});
+}
+
+async function importExcel(
+  vendorId: string, file: File, source?:{orderId:string;key:string;poNumber:string},
 ): Promise<SupplierExcelImportResult> {
   if (!vendorId || !file || !file.name.toLowerCase().endsWith('.xlsx') ||
-    file.size === 0 || file.size > 2 * 1024 * 1024)
-    return { ok: false, message: 'กรุณาเลือกผู้ขายและไฟล์ Excel (.xlsx) ขนาดไม่เกิน 2 MB' };
+    file.size === 0 || file.size > (source ? DELIVERY_LIMIT : 2 * 1024 * 1024))
+    return { ok: false, message: source?'กรุณาเลือกผู้ขายและไฟล์ .xlsx ขนาดไม่เกิน 4 MB':'กรุณาเลือกผู้ขายและไฟล์ Excel (.xlsx) ขนาดไม่เกิน 2 MB' };
 
   const access = await requireAccess();
   const client = await createClient();
@@ -68,23 +93,25 @@ export async function importSupplierExcelDraft(
   const parsed = parseSupplierBillTable(table);
   if (!parsed.ok) return parsed;
   const bill = parsed.bill;
+  if(source && (bill.poNumber && bill.poNumber.trim().toLowerCase()!==source.poNumber.trim().toLowerCase() || bill.rows.some(row=>row.customerPo.trim().toLowerCase()==='consignment')))
+    return {ok:false,message:'เลข Customer PO ในไฟล์ไม่ตรงกับ '+source.poNumber+' กรุณาตรวจสอบไฟล์กับผู้แทนขายก่อนรับเข้า'};
   const { data: alreadyReceived, error: duplicateError } = await client.from('ci_invoices')
     .select('id').eq('vendor_id', vendorId).eq('invoice_number', bill.invoiceNumber)
     .neq('status', 'cancelled').limit(1).maybeSingle();
   if (duplicateError) return { ok: false, message: 'ตรวจสอบ Invoice ซ้ำไม่สำเร็จ' };
-  if (alreadyReceived) return { ok: false, message: 'Invoice นี้รับเข้าแล้ว กรุณาเปิดประวัติ Invoice เดิม (ห้าม Import ซ้ำ)' };
+  if (alreadyReceived && !source) return { ok: false, message: 'Invoice นี้รับเข้าแล้ว กรุณาเปิดประวัติ Invoice เดิม (ห้าม Import ซ้ำ)' };
 
   // Validate every identifier against APPROVED master-data mappings. Do not create
   // products or silently guess on two different identifiers pointing to different products.
   const [productsQuery, identifiersQuery, locationsQuery] = await Promise.all([
-    client.from('ci_products')
-      .select('id,warehouse_id,product_code,display_name,default_location_id')
-      .eq('active', true).in('warehouse_id', warehouseIds).limit(1000),
-    client.from('ci_product_identifiers')
-      .select('product_id,kind,value,approved').eq('approved', true)
-      .in('kind', ['REF_CURRENT', 'REF_LEGACY', 'MANUFACTURER_BARCODE', 'OTHER']).limit(5000),
-    client.from('ci_locations').select('id,warehouse_id')
-      .eq('active', true).in('warehouse_id', warehouseIds).limit(1000),
+    readAll<SupplierProductMatch>((from,to)=>client.from('ci_products')
+      .select('id,warehouse_id,product_code,display_name,default_location_id',{count:'exact'})
+      .eq('active', true).in('warehouse_id', warehouseIds).order('id').range(from,to)),
+    readAll<{product_id:string;kind:string;value:string;approved:boolean}>((from,to)=>client.from('ci_product_identifiers')
+      .select('product_id,kind,value,approved',{count:'exact'}).eq('approved', true)
+      .in('kind', ['REF_CURRENT', 'REF_LEGACY', 'MANUFACTURER_BARCODE', 'OTHER']).order('product_id').order('kind').order('value').range(from,to)),
+    readAll<{id:string;warehouse_id:number}>((from,to)=>client.from('ci_locations').select('id,warehouse_id',{count:'exact'})
+      .eq('active', true).in('warehouse_id', warehouseIds).order('id').range(from,to)),
   ]);
   if (productsQuery.error || identifiersQuery.error || locationsQuery.error ||
     !productsQuery.data || !identifiersQuery.data || !locationsQuery.data)
@@ -143,7 +170,17 @@ export async function importSupplierExcelDraft(
   const grouped = buildImportedWizardLines(bill.rows, matched, locationByProduct, randomUUID);
   if (!grouped.ok) return grouped;
   const header = { vendorId, invoiceNumber: bill.invoiceNumber,
-    invoiceDate: bill.invoiceDate, poNumber: bill.poNumber };
+    invoiceDate: bill.invoiceDate, poNumber: source?.poNumber ?? bill.poNumber };
+
+  if(source) {
+    const {data,error}=await client.rpc('ci_po_claim_delivery',{p_po:source.orderId,p_key:source.key,p_vendor:vendorId,p_number:bill.invoiceNumber,p_date:bill.invoiceDate,p_lines:grouped.lines,p_assessment:DEFAULT_ASSESSMENT});
+    if(error || !data?.id) {
+      const message=error?.message??'';
+      return {ok:false,message:message.includes('CI_PO_DELIVERY_MANUAL_DRAFT')?'มีร่าง Invoice เดิมอยู่แล้ว กรุณาดำเนินการร่างเดิมให้เสร็จ แล้วกลับมาเชื่อมใบส่งของ (ไม่สร้างร่างซ้ำ)':message.includes('CI_PO_DELIVERY_DRAFT_BUSY')?'มีเจ้าหน้าที่คนอื่นกำลังรับเข้า Invoice นี้':message.includes('CI_PO_DELIVERY_BILL_CONFLICT')?'Invoice นี้เชื่อมกับ PO หรือข้อมูลผู้ขาย/วันที่อื่นอยู่แล้ว กรุณาตรวจสอบ Invoice เดิม':message.includes('CI_ACCESS_DENIED')?'ไม่มีสิทธิ์รับเข้าทุกคลังในใบส่งของ หรือมีน้ำยานอกกลุ่มคลังของ PO':'สร้างร่างจากใบส่งของไม่สำเร็จ กรุณาโหลดหน้าใหม่และลองอีกครั้ง'};
+    }
+    revalidatePath('/receive'); revalidatePath('/purchase-orders/'+source.orderId);
+    return {ok:true,id:String(data.id),existingInvoice:data.existingInvoice===true,existingDraft:data.existingDraft===true};
+  }
 
   // A submitted Invoice with the same number must never be imported again.
   // This RPC also enforces ownership, active vendor, and duplicate protection.

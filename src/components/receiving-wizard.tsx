@@ -49,11 +49,11 @@ const makeLine=(productId:string,locationId=''):WizardLine=>({
   id:crypto.randomUUID(),productId,orderedQuantity:'',packages:[makeLot(locationId)],
 });
 
-export function ReceivingWizard({vendors,products,locations,initialDraft,recentInvoices,recentDrafts,recentLocationByProduct={},canAddVendor=false,locationManageHref,supervisedWarehouses=[]}:{
+export function ReceivingWizard({vendors,products,locations,initialDraft,recentInvoices,recentDrafts,recentLocationByProduct={},canAddVendor=false,locationManageHref,supervisedWarehouses=[],deliveryLocked=false}:{
   vendors:Vendor[];products:WizardProduct[];locations:WizardLocation[];
   initialDraft?:WizardDraft|null;recentInvoices:RecentInvoice[];recentDrafts:RecentDraft[];
   recentLocationByProduct?:Record<string,string>;canAddVendor?:boolean;locationManageHref?:string;
-  supervisedWarehouses?:{id:number;code:string}[];
+  supervisedWarehouses?:{id:number;code:string}[];deliveryLocked?:boolean;
 }) {
   const router=useRouter();
   const [step,setStep]=useState(initialDraft ? Math.min(4,Math.max(2,initialDraft.step)) : 1);
@@ -432,12 +432,13 @@ export function ReceivingWizard({vendors,products,locations,initialDraft,recentI
       </nav>
     </header>
 
+    {deliveryLocked&&<p className="notice text-sm">ร่างจากใบส่งของในใบสั่งซื้อ {header.poNumber} · ข้อมูลผู้ขาย เลข Invoice และวันที่ถูกผูกกับเอกสารต้นฉบับ</p>}
     {step===1 && <section className="surface p-4 sm:p-7 grid gap-4">
       <div><h2 className="font-bold text-lg">Step 1 · ส่วนหัว Invoice</h2>
         <p className="muted text-sm">กรอกข้อมูล Invoice และแนบภาพหรือเอกสารส่งของได้ (ถ้ามี) · ยังไม่เพิ่ม Stock · กดถัดไปเพื่อเก็บ Draft และรับน้ำยา</p></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
         <label className="field min-w-0"><span>ผู้ขาย <span className="text-[#b42318]">*</span></span>
-          <select className="input" value={header.vendorId} onChange={e=>setHeader({...header,vendorId:e.target.value})} aria-required="true">
+          <select className="input" disabled={deliveryLocked} value={header.vendorId} onChange={e=>setHeader({...header,vendorId:e.target.value})} aria-required="true">
             <option value="">เลือกผู้ขาย</option>{vendors.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
           </select></label>
         <div className="grid min-w-0 gap-[7px]">
@@ -446,12 +447,12 @@ export function ReceivingWizard({vendors,products,locations,initialDraft,recentI
           </label>
           <div className="flex min-w-0 items-stretch gap-2">
             <input id="receive-invoice-number" ref={invoiceNumberInput}
-              className="input min-w-0 flex-1" value={header.invoiceNumber}
+              className="input min-w-0 flex-1" readOnly={deliveryLocked} value={header.invoiceNumber}
               onChange={e=>{setHeader({...header,invoiceNumber:e.target.value});setInvoiceScanStatus('');}}
               autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off"
               maxLength={120} aria-required="true" placeholder="เลขที่บนเอกสาร"/>
             <button type="button" className="button secondary min-h-11 shrink-0"
-              aria-expanded={invoiceScannerOpen} aria-controls="receive-invoice-scanner"
+              disabled={deliveryLocked} aria-expanded={invoiceScannerOpen} aria-controls="receive-invoice-scanner"
               onClick={()=>{setInvoiceScannerOpen(open=>!open);setInvoiceFeedback(null);setInvoiceScanStatus('');}}>
               <ScanLine size={18} aria-hidden/> <span>สแกน</span>
             </button>
@@ -461,15 +462,15 @@ export function ReceivingWizard({vendors,products,locations,initialDraft,recentI
         <label className="field receive-date-field min-w-0"><span>วันที่ Invoice <span className="text-[#b42318]">*</span></span>
           <span className="input receive-date-shell">
             <input className="receive-native-date" type="date"
-              value={header.invoiceDate} onChange={e=>setHeader({...header,invoiceDate:e.target.value})}
+              readOnly={deliveryLocked} value={header.invoiceDate} onChange={e=>setHeader({...header,invoiceDate:e.target.value})}
               aria-required="true"/>
           </span>
         </label>
         <label className="field min-w-0">เลขที่ PO (ถ้ามี)
-          <input className="input" value={header.poNumber} onChange={e=>setHeader({...header,poNumber:e.target.value})} maxLength={200}/></label>
+          <input className="input" readOnly={deliveryLocked} value={header.poNumber} onChange={e=>setHeader({...header,poNumber:e.target.value})} maxLength={200}/></label>
       </div>
-      <ReceiveExcelImport vendorId={header.vendorId} products={products} supervisedWarehouses={supervisedWarehouses}/>
-      {invoiceScannerOpen && <section id="receive-invoice-scanner" className="rounded-xl border border-line p-3 sm:p-4 grid gap-3 min-w-0"
+      {!deliveryLocked&&<ReceiveExcelImport vendorId={header.vendorId} products={products} supervisedWarehouses={supervisedWarehouses}/>}
+      {!deliveryLocked && invoiceScannerOpen && <section id="receive-invoice-scanner" className="rounded-xl border border-line p-3 sm:p-4 grid gap-3 min-w-0"
         aria-label="สแกนเลขที่ Invoice">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0"><h3 className="font-semibold">สแกนเลขที่ Invoice</h3>

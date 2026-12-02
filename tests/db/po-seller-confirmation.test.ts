@@ -251,6 +251,45 @@ test('seller confirmation: authorization, first writer, revocation, history and 
     assert.equal(new Date(history.rows[0].acknowledged_at).toISOString(),new Date(a.acknowledged_at).toISOString());
     assert.equal(history.rows[0].acknowledged_by_name,a.acknowledged_by_name);
     assert.deepEqual((await actor(admin,c=>c.query('select count(*) n from ci_stock_movement_lines'))).rows,ledgerBefore.rows);
+    // Linked delivery receiving: one draft per Bill, immutable source identity,
+    // existing finalization path, and net PO progress after reversal.
+    const receivingOrder=await createOrder(true,[che]);
+    await confirmSigned(seller2,receivingOrder.id);
+    const receivingPo=(await actor(admin,c=>c.query('select po_number from ci_purchase_orders where id=$1',[receivingOrder.id]))).rows[0].po_number;
+    const receivingVendor=await rpc<string>(admin,'select ci_create_vendor($1::jsonb) result',[JSON.stringify({vendorCode:'V-PO-DELIVERY',name:'Delivery QA'})]);
+    const receivingLoc=await rpc<string>(admin,'select ci_create_location_v2($1::jsonb) result',[JSON.stringify({warehouse_id:1,code:'PO-DELIVERY-QA',name:'Delivery QA shelf',location_type:'refrigerator'})]);
+    const fileKey=randomUUID()+'_ZGVsaXZlcnkueGxzeA',secondKey=randomUUID()+'_ZGVsaXZlcnkueGxzeA';
+    const putFile=(key:string)=>actor(seller2,c=>c.query("insert into storage.objects(bucket_id,name) values('ci-po-delivery-excel',$1)",[receivingOrder.id+'/'+key]));
+    await putFile(fileKey);await putFile(secondKey);
+    const receiptLines=[{id:randomUUID(),productId:che,orderedQuantity:'1',packages:[{id:randomUUID(),quantity:'1',lot:'PO-DELIVERY-LOT',expiry:'2028-12-31',locationId:receivingLoc}]}];
+    const assessment={correct_product:true,correct_quantity:true,packaging_ok:true,temperature_required:false,temperature_ok:null,shelf_life_ok:null,documentation_complete:true,delivery_discrepancy:false,has_complaint:false,reason_codes:[],other_reason_detail:null,notes:null};
+    const claim=(u:string,key:string)=>rpc<{id:string;existingInvoice:boolean;existingDraft:boolean}>(u,'select ci_po_claim_delivery($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) result',[receivingOrder.id,key,receivingVendor,'PO-DELIVERY-BILL','2026-12-02',JSON.stringify(receiptLines),JSON.stringify(assessment)]);
+    const queue=(u:string)=>rpc<{key:string;status:string;draftId:string|null;invoiceId:string|null;canReceive:boolean}[]>(u,'select ci_po_delivery_queue($1,null) result',[receivingOrder.id]);
+    assert.equal((await queue(seller2)).find(x=>x.key===fileKey)?.canReceive,false);
+    await assert.rejects(claim(seller2,fileKey),/CI_ACCESS_DENIED/);
+    await assert.rejects(claim(admin,randomUUID()+'_ZGVsaXZlcnkueGxzeA'),/CI_PO_DELIVERY_FILE_NOT_FOUND/);
+    const claims=await Promise.allSettled([claim(admin,fileKey),claim(otherStaff,fileKey)]);
+    assert.equal(claims.filter(x=>x.status==='fulfilled').length,1);
+    const winner=claims[0].status==='fulfilled'?admin:otherStaff;
+    const loser=winner===admin?otherStaff:admin;
+    const linked=(claims.find(x=>x.status==='fulfilled') as PromiseFulfilledResult<{id:string}>).value.id;
+    await assert.rejects(claim(loser,fileKey),/CI_PO_DELIVERY_DRAFT_BUSY/);
+    assert.equal((await claim(winner,secondKey)).id,linked);
+    assert.equal((await queue(winner)).filter(x=>x.status==='draft'&&x.draftId===linked).length,2);
+    assert.equal((await queue(loser)).filter(x=>x.draftId!==null).length,0);
+    assert.equal(await rpc<boolean>(winner,'select ci_po_delivery_draft_locked($1) result',[linked]),true);
+    assert.equal(await rpc<boolean>(loser,'select ci_po_delivery_draft_locked($1) result',[linked]),false);
+    await assert.rejects(rpc(winner,'select ci_save_receive_draft($1,$2::jsonb,$3::jsonb,$4::jsonb,4::smallint) result',[linked,JSON.stringify({vendorId:receivingVendor,invoiceNumber:'CHANGED',invoiceDate:'2026-12-02',poNumber:receivingPo}),JSON.stringify(receiptLines),JSON.stringify(assessment)]),/CI_PO_DELIVERY_HEADER_LOCKED/);
+    assert.deepEqual((await actor(admin,c=>c.query('select count(*) n from ci_stock_movement_lines'))).rows,ledgerBefore.rows);
+    const finalized=await rpc<string>(winner,'select ci_finalize_receive_draft($1) result',[linked]);
+    assert.equal(await rpc<string>(winner,'select ci_finalize_receive_draft($1) result',[linked]),finalized);
+    assert.equal((await claim(loser,secondKey)).id,finalized);
+    assert.equal((await queue(winner)).filter(x=>x.status==='received'&&x.invoiceId===finalized).length,2);
+    const quantities=()=>rpc<{productId:string;received:number}[]>(admin,'select ci_po_received_quantities($1) result',[receivingOrder.id]);
+    assert.equal(Number((await quantities()).find(x=>x.productId===che)?.received),1);
+    const receivingTx=(await actor(admin,c=>c.query("select t.id from ci_stock_transactions t join ci_receipts r on r.id=t.receipt_id where r.invoice_id=$1 and t.kind='receive'",[finalized]))).rows[0].id;
+    await rpc(admin,'select ci_reverse_transaction($1,$2,$3) result',[receivingTx,'QA reverse delivery',randomUUID()]);
+    assert.equal(Number((await quantities()).find(x=>x.productId===che)?.received??0),0);
     const verification = await connect();
     try {
       assert.equal((await verification.query("select has_function_privilege('anon','public.ci_confirm_purchase_order_as_seller(uuid)','EXECUTE') allowed")).rows[0].allowed,false);

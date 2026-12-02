@@ -7,7 +7,8 @@
       "fix/po-admin-revision-access-20261202": false,
       "feat/po-delivery-excel-20261202": false,
       "fix/consistent-workspace-width-20261202": false,
-      "fix/complete-reagent-search-20261202": false
+      "fix/complete-reagent-search-20261202": false,
+      "feat/po-delivery-receiving-20261202": false
     }
   }
 }

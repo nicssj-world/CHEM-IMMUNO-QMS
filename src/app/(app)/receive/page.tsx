@@ -8,6 +8,8 @@ import { ReceiveWorkbench } from '@/components/receive-workbench';
 import { mostRecentReceivedLocations } from '@/lib/recent-receive-location';
 import { canManageVendors } from '@/lib/vendors';
 import { ReceivingWizard } from '@/components/receiving-wizard';
+import { PoDeliveryImport, PoDeliveryQueue } from '@/components/po-delivery-queue';
+import { deliveryUuid, deliveryFilename, loadDeliveryQueue } from '@/lib/po-delivery-server';
 import { InvoiceEvidenceManager } from '@/components/invoice-evidence-manager';
 import type { WizardDraft } from '@/lib/receiving-wizard';
 import { ConfirmForm } from '@/components/confirm-form';
@@ -29,7 +31,7 @@ type Invoice = { id: string; invoice_number: string; invoice_date: string; statu
 type Line = { invoice_line_id: string; warehouse_id: number; product_id: string; ordered_quantity: number; received_quantity: number; remaining_quantity: number };
 type ReceiptLineRow = { id: string; receipt_id: string; invoice_line_id: string; quantity: number; location_id: string; ci_stock_lots: { lot_number: string; expiry_date: string } | { lot_number: string; expiry_date: string }[] | null };
 
-export default async function ReceivePage({ searchParams }: { searchParams: Promise<{ invoice?: string; draft?: string; error?: string; saved?: string; at?: string }> }) {
+export default async function ReceivePage({ searchParams }: { searchParams: Promise<{ invoice?: string; draft?: string; error?: string; saved?: string; at?: string; po?:string; delivery?:string }> }) {
   const params = await searchParams;
   const access = await requireAccess();
   const client = await createClient();
@@ -47,6 +49,19 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
   const locationCodes = new Map(locationRows.map(l => [l.id,l.code]));
   const locations: Location[] = locationRows.map(l => ({ id: l.id, warehouse_id: l.warehouse_id, code: l.code, name: l.name, parent_code: l.parent_location_id ? locationCodes.get(l.parent_location_id) ?? null : null }));
   const invoices = (invoicesResult.data ?? []) as Invoice[];
+  const supervisedWarehouses=access.warehouses.filter(w=>canSupervise(w.role)).map(w=>({id:Number(w.id),code:w.code}));
+  if(params.po || params.delivery) {
+    if(!client || !params.po || !params.delivery || !deliveryUuid.test(params.po) || !deliveryFilename(params.delivery)) notFound();
+    const queue=await loadDeliveryQueue(client,params.po);
+    const item=queue.data.find(x=>x.key===params.delivery);
+    if(queue.error) return <p className="error" role="alert">อ่านใบส่งของไม่สำเร็จ กรุณาโหลดหน้าใหม่</p>;
+    if(!item?.canReceive) notFound();
+    if(item.invoiceId) redirect('/receive?invoice='+item.invoiceId);
+    if(item.draftId) redirect('/receive?draft='+item.draftId);
+    if(item.status==='draft') return <main className="grid gap-3"><p className="notice">ใบส่งของนี้กำลังรับเข้าโดย {item.draftOwner??'เจ้าหน้าที่คนอื่น'}</p><Link href="/receive" className="button secondary w-fit">กลับหน้ารับเข้า</Link></main>;
+    if(!item.filename.toLowerCase().endsWith('.xlsx')) return <p className="error">กรุณาใช้ไฟล์ .xlsx สำหรับรับเข้า</p>;
+    return <PoDeliveryImport item={item} vendors={vendors} products={products} supervisedWarehouses={supervisedWarehouses}/>;
+  }
   const invoice = params.invoice ? invoices.find(item => item.id === params.invoice) ?? (client ? (await client.from('ci_invoices').select('id,invoice_number,invoice_date,status,vendor_id,po_number').eq('id',params.invoice).maybeSingle()).data as Invoice | null : null) : null;
   // The new four-step flow starts with an Invoice HEADER ONLY, stored separately
   // from signed invoices. Existing Invoice receipt/history flows remain readable.
@@ -105,12 +120,15 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
       ? '/locations?warehouse='+encodeURIComponent(supervisingWarehouse.code)+'&return='+encodeURIComponent('/receive')
       : undefined;
     // Remount when switching between new / existing drafts in the same route.
-    return <main><ReceivingWizard key={activeDraft?.id ?? 'new'} vendors={vendors} products={products} locations={locations}
-      initialDraft={activeDraft as WizardDraft|null} recentInvoices={invoices}
+    const queue=client&&!activeDraft?await loadDeliveryQueue(client):null;
+    const source=client&&activeDraft?await client.rpc('ci_po_delivery_draft_locked',{p_id:activeDraft.id}):null;
+    return <main className="grid gap-4">{queue&&<PoDeliveryQueue items={queue.data} error={queue.error}/>}<ReceivingWizard key={activeDraft?.id ?? 'new'} vendors={vendors} products={products} locations={locations}
+      initialDraft={activeDraft as WizardDraft|null} deliveryLocked={source?.data===true} recentInvoices={invoices}
       recentDrafts={draftRows??[]} recentLocationByProduct={wizardRecentLocations}
       canAddVendor={vendorLinkAllowed} locationManageHref={locationManageHref}
-      supervisedWarehouses={access.warehouses.filter(w=>canSupervise(w.role)).map(w=>({id:Number(w.id),code:w.code}))}/></main>;
+      supervisedWarehouses={supervisedWarehouses}/></main>;
   }
+  const linkedDeliveries=invoice&&client?await loadDeliveryQueue(client,undefined,invoice.id):null;
   const { data: lineData, error: lineError } = invoice && client ? await client.from('ci_invoice_line_progress').select('invoice_line_id,warehouse_id,product_id,ordered_quantity,received_quantity,remaining_quantity').eq('invoice_id',invoice.id).limit(1000) : {data:[],error:null};
   const lines = (lineData ?? []) as Line[];
   // History-based suggestion is optional: failures cannot block receiving or manufacture a Location.
@@ -280,6 +298,7 @@ export default async function ReceivePage({ searchParams }: { searchParams: Prom
         {invoice.status === 'open' && missingLocations.map(w => <p key={w.id} className="error" role="alert">{w.name} ยังไม่มีตำแหน่งจัดเก็บ จึงรับน้ำยาของคลังนี้ไม่ได้ · {canSupervise(w.role) ? <Link href={'/locations?warehouse=' + w.code + '&return=' + back('/receive?invoice=' + invoice.id)}>เพิ่มตำแหน่งก่อนเริ่มสแกน</Link> : 'แจ้งหัวหน้างานให้เพิ่มตำแหน่ง'}</p>)}
         {invoice.status === 'open' && warehouseIds.length ? <ReceiveWorkbench key={invoice.id} userId={access.userId} recentLocationByProduct={recentLocationByProduct} savedToken={params.saved ? params.at : undefined} invoiceId={invoice.id} idempotencyKey={randomUUID()} lines={lines} products={products} locations={locations} warehouseIds={[...new Set(lines.map(line => line.warehouse_id))].filter(id => warehouseIds.includes(id))} initialAttachments={attachmentData ?? []}/> : <>
           <p className="notice">Invoice นี้ปิดแล้ว หรือบัญชีนี้ไม่มีสิทธิ์รับเข้า</p>
+          {linkedDeliveries?.data.length ? <section className="grid gap-2"><h3 className="font-semibold">ใบส่งของจากใบสั่งซื้อ</h3>{linkedDeliveries.data.map(item=><div className="flex flex-wrap gap-2 items-center" key={item.orderId+'/'+item.key}><Link className="underline" href={'/purchase-orders/'+item.orderId}>{item.poNumber}</Link><a className="button secondary min-h-11" href={'/api/purchase-orders/'+item.orderId+'/delivery?file='+encodeURIComponent(item.key)}>{item.filename}</a></div>)}</section>:null}
           <InvoiceEvidenceManager invoiceId={invoice.id}
             warehouseId={lines.find(l=>warehouseIds.includes(Number(l.warehouse_id)))?.warehouse_id??null}
             canUpload={lines.some(l=>warehouseIds.includes(Number(l.warehouse_id)))}
