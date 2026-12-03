@@ -338,3 +338,34 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 800px) {
   .notification-panel { position: fixed; top: 70px; left: 12px; right: 12px; width: auto; max-width: 480px; margin-left: auto; }
 }
+
+/* Keep the issue stepper compact despite the shared .input width/padding. */
+.input.ci-issue-quantity {
+  width: 3rem;
+  min-width: 3rem;
+  max-width: 3rem;
+  flex: 0 0 3rem;
+  padding-inline: 4px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.input.ci-issue-quantity::-webkit-inner-spin-button,
+.input.ci-issue-quantity::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+/* Equal-height, equal-width action buttons in the fixed issue toolbar. */
+.button.ci-issue-toolbar-action {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 6px;
+  gap: 6px;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.button.ci-issue-toolbar-action svg {
+  flex-shrink: 0;
+}
