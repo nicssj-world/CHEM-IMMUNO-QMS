@@ -15,3 +15,38 @@ export function matchesPickingQuery(x:{product_name:string;product_code:string;l
  const q=query.trim().toLocaleLowerCase();
  return !q||[x.product_name,x.product_code,x.lot_number].some(s=>s.toLocaleLowerCase().includes(q));
 }
+
+export type IssueValidationCandidate = Pick<IssueCartLine,'product_id'|'lot_id'|'lot_number'|'location_id'|'expiry_date'|'balance'> & {selectable?:boolean};
+export function canSelectIssueCandidate(candidate:IssueValidationCandidate,today:string) {
+ return candidate.selectable!==false && Number(candidate.balance)>0 && candidate.expiry_date>=today;
+}
+export function firstIssueFefoLot<T extends IssueValidationCandidate>(candidates:readonly T[],today:string):T|undefined {
+ return candidates.filter(x=>canSelectIssueCandidate(x,today))
+  .sort((a,b)=>a.expiry_date.localeCompare(b.expiry_date)||a.lot_number.localeCompare(b.lot_number)||a.lot_id.localeCompare(b.lot_id))[0];
+}
+export function validateIssueCart(lines:readonly IssueCartLine[],candidates:readonly IssueValidationCandidate[],today:string) {
+ const byProduct=new Map<string,IssueValidationCandidate[]>();
+ for(const c of candidates){const rows=byProduct.get(c.product_id)??[];rows.push(c);byProduct.set(c.product_id,rows);}
+ const first=new Map([...byProduct].map(([id,rows])=>[id,firstIssueFefoLot(rows,today)]));
+ const seen=new Set<string>();
+ return lines.map(line=>{
+  const candidate=byProduct.get(line.product_id)?.find(x=>x.lot_id===line.lot_id&&x.location_id===line.location_id);
+  const earliest=first.get(line.product_id);
+  const key=line.lot_id+':'+line.location_id;
+  const duplicate=seen.has(key);seen.add(key);
+  const balance=candidate?Number(candidate.balance):null;
+  const needsReason=Boolean(candidate&&earliest&&earliest.lot_id!==line.lot_id&&canSelectIssueCandidate(candidate,today));
+  const reason=(line.override_reason??'').trim();
+  let error='';
+  if(duplicate)error='พบ LOT และตำแหน่งซ้ำ กรุณารวมเป็นรายการเดียว';
+  else if(!candidate)error='ไม่พบยอดคงเหลือของ LOT และตำแหน่งนี้แล้ว กรุณาเลือกใหม่';
+  else if(candidate.expiry_date<today)error='LOT หมดอายุ ไม่สามารถเบิกได้';
+  else if(balance===null||balance<=0)error='LOT นี้ไม่มียอดคงเหลือ';
+  else if(candidate.selectable===false)error='LOT นี้ไม่พร้อมเบิก กรุณาเลือก LOT อื่น';
+  else if(!Number.isSafeInteger(line.quantity)||line.quantity<1||line.quantity>1000000)error='กรุณากรอกจำนวนเต็มบวกไม่เกิน 1,000,000';
+  else if(line.quantity>balance)error='จำนวนเบิกเกินยอดคงเหลือ '+(line.quantity-balance).toLocaleString('th-TH')+' ชิ้น';
+  else if(needsReason&&!reason)error='กรุณาระบุเหตุผลที่ไม่ใช้ LOT ตาม FEFO (แนะนำ LOT '+earliest?.lot_number+')';
+  else if(reason.length>500)error='เหตุผลต้องไม่เกิน 500 ตัวอักษร';
+  return {line,balance,needsReason,error};
+ });
+}

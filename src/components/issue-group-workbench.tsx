@@ -10,7 +10,7 @@ import { createIssueGroup, deleteIssueGroup } from '@/app/actions/issue-groups';
 import { SearchInput } from './search-input';
 import { searchReagents } from '@/lib/reagent-search';
 import Link from 'next/link';
-import { mergeIssueLine, type IssueCartLine } from '@/lib/issue-cart';
+import { mergeIssueLine, firstIssueFefoLot, canSelectIssueCandidate, validateIssueCart, type IssueCartLine } from '@/lib/issue-cart';
 import { IssuePrepareCatalog, type IssueWarehouse } from './issue-prepare-catalog';
 
 export type IssueProduct={id:string;warehouse_id:number;product_code:string;display_name:string};
@@ -41,10 +41,12 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
  const [deleteError,setDeleteError]=useState('');
  const [deleteBusy,startDelete]=useTransition();
  const pageCount=Math.max(1,Math.ceil(groupTotal/groupPageSize));
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
  const product=products.find(x=>x.id===chosen);
  const lots=candidates.filter(x=>x.product_id===chosen).sort((a,b)=>a.expiry_date.localeCompare(b.expiry_date)||a.lot_number.localeCompare(b.lot_number));
  const selected=lots.find(x=>x.lot_id+':'+x.location_id===choice);
- const isFefo=Boolean(selected&&lots[0]?.lot_id===selected.lot_id);
+ const firstFefo=firstIssueFefoLot(lots,today);
+ const isFefo=Boolean(selected&&firstFefo?.lot_id===selected.lot_id);
  const filtered=searchReagents(products,search);
  const units=lines.reduce((s,x)=>s+x.quantity,0);
  const groupedSelected=new Map<string,IssueCartLine[]>();
@@ -54,15 +56,24 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
    groupedSelected.set(line.product_id,group);
  }
 
- const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
- const canSubmit=lines.length>0&&lines.length<=100&&lines.every(line=>{
-   const candidate=candidates.find(x=>x.product_id===line.product_id&&x.lot_id===line.lot_id&&x.location_id===line.location_id);
-   if(!candidate||candidate.selectable===false||candidate.expiry_date<today||
-      !Number.isSafeInteger(line.quantity)||line.quantity<1||line.quantity>Number(candidate.balance))return false;
-   const earliest=candidates.filter(x=>x.product_id===line.product_id&&x.selectable!==false&&x.balance>0&&x.expiry_date>=today)
-     .sort((a,b)=>a.expiry_date.localeCompare(b.expiry_date)||a.lot_number.localeCompare(b.lot_number)||a.lot_id.localeCompare(b.lot_id))[0];
-   return earliest?.lot_id===line.lot_id||Boolean(line.override_reason.trim());
- });
+ const validations=validateIssueCart(lines,candidates,today);
+ const validationByLine=new Map(validations.map(x=>[x.line,x]));
+ const invalidCount=validations.filter(x=>x.error).length;
+ const canSubmit=hydrated&&Boolean(clientKey)&&lines.length>0&&lines.length<=100&&invalidCount===0;
+ function updateCartLine(line:IssueCartLine,change:Partial<IssueCartLine>){
+   setLines(old=>old.map(x=>x===line?{...x,...change}:x));
+ }
+ function lineFeedback(line:IssueCartLine){
+   const result=validationByLine.get(line);
+   if(!result)return null;
+   return <div className="grid gap-1 mt-1">
+     {result.balance!==null&&<p className="muted text-xs">คงเหลือ {result.balance.toLocaleString('th-TH')} ชิ้น</p>}
+     {result.error&&<p role="alert" className="text-rose-700 text-xs font-semibold break-words">{result.error}</p>}
+     {result.needsReason&&!review&&<label className="grid gap-1 text-xs text-amber-800">เหตุผลที่ไม่ใช้ LOT ตาม FEFO *
+       <input className="input w-full min-w-0 min-h-11 text-base" value={line.override_reason??''} maxLength={500}
+        onChange={e=>updateCartLine(line,{override_reason:e.target.value})} aria-invalid={!line.override_reason?.trim()||undefined}/></label>}
+   </div>;
+ }
  useEffect(()=>{
    let cancelled=false;
    // Hydrate saved drafts after mount without changing state synchronously during the effect.
@@ -71,7 +82,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
     try{
      const saved=localStorage.getItem(storageKey(mode));
      if(saved){const data=JSON.parse(saved) as {lines?:IssueCartLine[];purpose?:string;clientKey?:string};
-       if(Array.isArray(data.lines))setLines(data.lines.filter(x=>products.some(p=>p.id===x.product_id)&&candidates.some(c=>c.product_id===x.product_id&&c.lot_id===x.lot_id&&c.location_id===x.location_id&&c.selectable!==false)));
+       if(Array.isArray(data.lines))setLines(data.lines.filter(x=>products.some(p=>p.id===x.product_id)));
        if(data.purpose)setPurpose(data.purpose);
        setClientKey(data.clientKey||crypto.randomUUID());
      } else setClientKey(crypto.randomUUID());
@@ -104,7 +115,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
    setChosen(p.id);
    setSearch(p.product_code+' · '+p.display_name);
    const matches=scannedLot?available.filter(x=>x.lot_number.trim().toUpperCase()===scannedLot.trim().toUpperCase()):[];
-   const next=matches.length===1?matches[0]:scannedLot?undefined:available[0];
+   const next=matches.length===1?matches[0]:scannedLot?undefined:firstIssueFefoLot(available,today);
    setChoice(next?next.lot_id+':'+next.location_id:'');
    setAmount('1');setReason('');setEditor(true);
    setMessage(scannedLot&&!next?(matches.length>1?'LOT อยู่หลายตำแหน่ง กรุณาเลือกตำแหน่งจริง':'LOT ที่สแกนไม่พบยอดคงเหลือ กรุณาตรวจสอบและเลือกเอง'):'');
@@ -123,6 +134,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
  }
  function addItem(){
    if(!product||!selected){setMessage('เลือกน้ำยาและ LOT ที่จะเบิก');return;}
+   if(!canSelectIssueCandidate(selected,today)){setMessage('LOT นี้ไม่พร้อมเบิก กรุณาเลือก LOT อื่น');return;}
    const qty=Number(amount);
    if(!Number.isSafeInteger(qty)||qty<1){setMessage('จำนวนต้องเป็นจำนวนเต็มบวก');return;}
    if(!isFefo&&!reason.trim()){setMessage('กรุณาระบุเหตุผลที่ไม่ใช้ LOT ตาม FEFO');return;}
@@ -176,8 +188,8 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
         <label className="field">LOT / EXP / ที่จัดเก็บ
          <select className="input" value={choice} onChange={e=>{setChoice(e.target.value);setReason('');}}>
           <option value="">เลือก LOT</option>
-          {lots.map((x,i)=><option key={x.lot_id+':'+x.location_id} value={x.lot_id+':'+x.location_id}>
-            {x.lot_number} · EXP {date(x.expiry_date)} · {x.location_code} · คงเหลือ {x.balance}{i===0?' · FEFO':''}
+          {lots.map(x=><option key={x.lot_id+':'+x.location_id} value={x.lot_id+':'+x.location_id} disabled={!canSelectIssueCandidate(x,today)}>
+            {x.lot_number} · EXP {date(x.expiry_date)} · {x.location_code} · คงเหลือ {x.balance}{firstFefo?.lot_id===x.lot_id?' · FEFO':''}
           </option>)}
          </select></label>
         {selected&&<div className="grid grid-cols-2 gap-2 text-sm"><p>คงเหลือ LOT นี้ <strong>{selected.balance}</strong></p>
@@ -212,14 +224,18 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
         </div>
         <div className="divide-y divide-line">
          {entries.map(line=><div key={line.lot_id+':'+line.location_id}
-            className="px-3 py-2 flex items-start justify-between gap-3">
+            className={'px-3 py-2 flex items-start justify-between gap-3 '+(validationByLine.get(line)?.error?'bg-rose-50':'')}>
           <div className="min-w-0 text-sm">
            <strong>LOT {line.lot_number}</strong>
            <p className="muted text-xs">EXP {date(line.expiry_date)} · {line.location_code}</p>
-           {line.override_reason&&<p className="text-amber-800 text-xs">ไม่ใช้ FEFO: {line.override_reason}</p>}
+           {lineFeedback(line)}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-           <span className="font-bold tabular-nums">{line.quantity} ชิ้น</span>
+           {validationByLine.get(line)?.error&&validationByLine.get(line)?.balance!==null?
+             <label className="grid gap-1 text-xs">จำนวนเบิก<input type="number" inputMode="numeric" min={1} step={1}
+              max={validationByLine.get(line)?.balance??undefined} className="input w-20 min-h-11 text-right"
+              value={line.quantity} onChange={e=>updateCartLine(line,{quantity:Number(e.target.value)})}/></label>:
+             <span className="font-bold tabular-nums">{line.quantity} ชิ้น</span>}
            <button type="button" className="button danger-outline min-h-11 min-w-11 p-2"
              aria-label={'ลบ '+line.product_code+' LOT '+line.lot_number+' จาก '+line.location_code}
              onClick={()=>setLines(old=>old.filter(x=>x!==line))}>
@@ -233,11 +249,11 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
       className="rounded-xl border border-line p-3 grid gap-2">
        <div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong>{i+1}. {l.product_code} · {l.product_name}</strong>
        <p className="muted text-xs">LOT {l.lot_number} · EXP {date(l.expiry_date)} · {l.location_code}</p>
-       {l.override_reason&&<p className="text-amber-700 text-xs">ไม่ใช้ FEFO: {l.override_reason}</p>}</div>
+       {lineFeedback(l)}</div>
        {!review&&<button type="button" className="button danger-outline px-2" aria-label={'ลบ '+l.product_code}
         onClick={()=>setLines(old=>old.filter(x=>x!==l))}><Trash2 size={18} aria-hidden/></button>}</div>
        {review?<p className="font-bold text-right">{l.quantity} ชิ้น</p>:<label className="flex justify-between gap-3 items-center text-sm">จำนวน
-        <input type="number" className="input max-w-32 text-right" min="1" step="1" max={l.balance} value={l.quantity}
+        <input type="number" className="input max-w-32 text-right" min="1" step="1" max={validationByLine.get(l)?.balance??undefined} value={l.quantity}
          onChange={e=>setLines(old=>old.map((x,k)=>k===i?{...x,quantity:Number(e.target.value)}:x))}/></label>}
      </article>)}
      </div>
@@ -253,10 +269,11 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
          <Check size={18} aria-hidden/> ตรวจสอบสรุปรายการเบิก</button>
        :<div className="grid grid-cols-2 gap-2">
          <button type="button" className="button secondary min-h-12" onClick={()=>setReview(false)} disabled={busy}>ย้อนกลับแก้ไข</button>
-         <button type="button" className="button min-h-12" onClick={submit} disabled={busy}>
+         <button type="button" className="button min-h-12" onClick={submit} disabled={!canSubmit||busy}>
            {busy?'กำลังบันทึก…':'ยืนยันเบิกออก'}</button></div>}
        <p className="muted text-xs text-center">{mode==='batch'?'ตัด Stock จริงเมื่อกดยืนยันเบิกออกเท่านั้น':'สร้างรายการแล้วยังไม่ตัด Stock · ตัดเมื่อหยิบครบและปิดรายการ'}</p>
-       {mode==='prepare'&&lines.length>0&&!canSubmit&&<p role="alert" className="text-xs text-amber-800 text-center">ตรวจจำนวนคงเหลือหรือกรอกเหตุผลเมื่อเลือก LOT ที่ไม่ใช่ FEFO</p>}
+       {invalidCount>0&&<p role="alert" className="text-xs text-rose-700 font-semibold text-center">กรุณาแก้ไขรายการที่มีปัญหา {invalidCount} รายการ</p>}
+       {lines.length>100&&<p role="alert" className="text-xs text-rose-700 text-center">เลือกได้สูงสุด 100 รายการ</p>}
      </div>
    </section>
    {mode==='prepare'&&<section className="surface p-4 sm:p-6 grid gap-3">
