@@ -13,12 +13,13 @@ import { unitLabel } from '@/lib/units';
 import { formatDateTimeBE } from '@/lib/format';
 import { loadIssueResult, type IssueResult } from '@/lib/issue-results';
 import { IssueResultPanel } from '@/components/issue-result-panel';
+import type { IssueDraft, IssueEdit } from '@/lib/issue-cart';
 
 type Product = { id: string; warehouse_id: number; product_code: string; display_name: string };
 type Candidate = { lot_id: string; lot_number: string; expiry_date: string; location_id: string; balance: number };
 type Location = { id: string; code: string };
 
-export default async function IssuePage({ searchParams }: { searchParams: Promise<{ warehouse?: string; product?: string; lot?: string; error?: string; saved?: string; tx?: string; mode?: string; page?: string }> }) {
+export default async function IssuePage({ searchParams }: { searchParams: Promise<{ warehouse?: string; product?: string; lot?: string; error?: string; saved?: string; tx?: string; mode?: string; page?: string; edit?: string }> }) {
   const params = await searchParams;
   const access = await requireAccess();
   const scopeIds = access.warehouses.map(item => Number(item.id));
@@ -72,6 +73,40 @@ export default async function IssuePage({ searchParams }: { searchParams: Promis
       selectable:params.mode==='batch'||availableKeys.has(x.lot_id+':'+x.location_id),
     }));
     const scopedProducts:IssueProduct[]=products.filter(p=>allowed.includes(Number(p.warehouse_id)));
+    let initialDraft:IssueDraft|null=null;
+    let edit:IssueEdit|null=null;
+    let draftError=false;
+    if(params.mode==='prepare'&&client&&allowed.length){
+      if(params.edit){
+        if(!/^[0-9a-f-]{36}$/i.test(params.edit))return <main><p className="error">ไม่พบรายการเบิก</p><Link href="/issue?mode=prepare">กลับ</Link></main>;
+        const [g,rows]=await Promise.all([
+          client.from('ci_issue_groups').select('id,purpose,status,updated_at').eq('id',params.edit).eq('created_by',access.userId).maybeSingle(),
+          client.from('ci_issue_group_lines').select('warehouse_id,product_id,lot_id,location_id,quantity,override_reason').eq('group_id',params.edit).limit(101)
+        ]);
+        if(g.error||rows.error||!g.data||!['pending','picking'].includes(g.data.status)||!rows.data?.length||rows.data.some(x=>!allowed.includes(Number(x.warehouse_id))))
+          return <main className="grid gap-3"><p className="error">ไม่สามารถแก้ไขรายการเบิกนี้ได้ · รายการอาจปิดแล้วหรือไม่มีสิทธิ์</p><Link className="button secondary" href="/issue?mode=prepare">กลับ</Link></main>;
+        const oldLots=await client.from('ci_stock_lots').select('id,lot_number,expiry_date').in('id',rows.data.map(x=>x.lot_id));
+        if(oldLots.error)return <main><p className="error">โหลด LOT เดิมไม่สำเร็จ</p></main>;
+        edit={id:g.data.id,updatedAt:g.data.updated_at,purpose:g.data.purpose,lines:rows.data.map(x=>{
+          const p=products.find(p=>p.id===x.product_id);
+          const c=allCandidates.find(c=>c.lot_id===x.lot_id&&c.location_id===x.location_id);
+          const l=oldLots.data?.find(l=>l.id===x.lot_id);
+          return {...x,warehouse_id:Number(x.warehouse_id),quantity:Number(x.quantity),override_reason:x.override_reason??'',
+            product_code:p?.product_code??'—',product_name:p?.display_name??'น้ำยาไม่พร้อมใช้งาน',lot_number:l?.lot_number??'—',
+            expiry_date:l?.expiry_date??'',location_code:locations.get(x.location_id)??'—',balance:c?.balance??0};
+        })};
+      }else{
+        const d=await client.from('ci_issue_drafts').select('payload,client_key,saved_at').eq('user_id',access.userId).maybeSingle();
+        draftError=Boolean(d.error);
+        if(d.data){
+          const used=await client.from('ci_issue_groups').select('id').eq('created_by',access.userId).eq('client_key',d.data.client_key).maybeSingle();
+          if(!used.error&&!used.data&&Array.isArray(d.data.payload?.lines)){
+            initialDraft={...d.data.payload,clientKey:d.data.client_key,savedAt:d.data.saved_at} as IssueDraft;
+          }
+          if(used.error)draftError=true;
+        }
+      }
+    }
     return <main className="grid gap-5 max-w-[1050px]">
       <div><p className="eyebrow mb-2">Issue / Consumption</p>
       <h1 className="page-title">เบิกใช้น้ำยา</h1>
@@ -83,7 +118,7 @@ export default async function IssuePage({ searchParams }: { searchParams: Promis
       </nav>
       {(available.error||groups.error||balances.error||countsError)&&<p role="alert" className="error">โหลดข้อมูลรายการเบิกไม่ได้ กรุณาลองใหม่</p>}
       {!allowed.length?<p className="notice">บัญชีนี้ไม่มีสิทธิ์เบิกสินค้า</p>
-        :!(available.error||groups.error||balances.error||countsError)&&<IssueGroupWorkbench mode={params.mode} products={scopedProducts}
+        :!(available.error||groups.error||balances.error||countsError)&&<IssueGroupWorkbench key={access.userId+':'+params.mode+':'+(edit?.id??'new')} userId={access.userId} initialDraft={initialDraft} draftError={draftError} edit={edit} mode={params.mode} products={scopedProducts}
            warehouses={access.warehouses.filter(w=>allowed.includes(Number(w.id))).map(w=>({id:Number(w.id),code:w.code}))}
            candidates={allCandidates} openGroups={openGroups} groupPage={groupPage} groupPageSize={groupPageSize}
            groupTotal={groups.count??0}/>}
