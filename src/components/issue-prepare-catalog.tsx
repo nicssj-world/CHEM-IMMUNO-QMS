@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { SearchInput } from './search-input';
+import { IssueQuantityStepper } from './issue-quantity-stepper';
 import { firstIssueFefoLot, canSelectIssueCandidate, type IssueCartLine } from '@/lib/issue-cart';
 import type { IssueCandidate, IssueProduct } from './issue-group-workbench';
 
@@ -235,7 +236,7 @@ export function IssuePrepareCatalog({
                         const baseId = 'issue-' + position.lot_id + '-' + position.location_id;
                         return <div key={position.location_id} className={'rounded-lg border px-2.5 py-2.5 sm:px-3 ' +
                           (item ? 'bg-white border-teal-300' : 'bg-white border-line')}>
-                          <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_minmax(0,1fr)_5.5rem_8rem] items-center gap-x-3 gap-y-2.5">
+                          <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[1.5rem_minmax(0,1fr)_5.5rem_auto] items-center gap-x-3 gap-y-2.5">
                             <input type="checkbox" id={baseId} className="w-5 h-5 accent-teal-700"
                               aria-label={'เลือก ' + product.product_code + ' LOT ' + lot.number + ' ตำแหน่ง ' + position.location_code}
                               checked={Boolean(item)} disabled={!selectable && !item}
@@ -250,14 +251,11 @@ export function IssuePrepareCatalog({
                               <span className="block muted text-xs">คงเหลือ</span>
                               <strong>{formatQuantity(Number(position.balance))}</strong>
                             </div>
-                            <div className="col-start-3 row-start-1 sm:col-start-4 min-w-0">
+                            <div className="col-start-2 row-start-2 sm:col-start-4 sm:row-start-1 min-w-0">
                               <label htmlFor={baseId + '-quantity'} className="block text-xs text-slate-600 mb-1">จำนวนเบิก</label>
-                              <input id={baseId + '-quantity'} type="number" inputMode="numeric"
-                                step="1" min="1" max={position.balance}
-                                aria-invalid={invalidQty || undefined}
-                                className="input w-24 sm:w-full min-h-11 text-base text-right tabular-nums"
-                                disabled={!item} value={item?.quantity ?? ''}
-                                onChange={event => updateLine(position, { quantity: Number(event.target.value) })} />
+                              <IssueQuantityStepper id={baseId+'-quantity'} max={Number(position.balance)}
+                                invalid={invalidQty} disabled={!item} value={item?.quantity??''}
+                                onChange={value=>updateLine(position,{quantity:Number(value)})}/>
                             </div>
                           </div>
                           {invalidQty && <p role="alert" className="text-xs text-rose-700 mt-1">กรุณากรอกจำนวน 1–{formatQuantity(Number(position.balance))}</p>}

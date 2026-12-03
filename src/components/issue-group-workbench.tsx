@@ -1,40 +1,46 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ClipboardList, Plus, ScanLine, Trash2 } from 'lucide-react';
+import { ArrowDown, Check, ClipboardList, Plus, Save, ScanLine, Trash2 } from 'lucide-react';
 import { BarcodeScanner } from './barcode-scanner';
 import { resolveProductScan } from '@/app/actions/scanner';
 import { scanBatchFields } from '@/lib/barcode';
-import { createIssueGroup, deleteIssueGroup } from '@/app/actions/issue-groups';
+import { createIssueGroup, deleteIssueGroup, editIssueGroup, saveIssueDraft } from '@/app/actions/issue-groups';
 import { SearchInput } from './search-input';
 import { searchReagents } from '@/lib/reagent-search';
 import Link from 'next/link';
-import { mergeIssueLine, firstIssueFefoLot, canSelectIssueCandidate, validateIssueCart, type IssueCartLine } from '@/lib/issue-cart';
+import { mergeIssueLine, firstIssueFefoLot, canSelectIssueCandidate, validateIssueCart, latestIssueDraft, type IssueDraft, type IssueEdit, type IssueCartLine } from '@/lib/issue-cart';
 import { IssuePrepareCatalog, type IssueWarehouse } from './issue-prepare-catalog';
+import { IssueQuantityStepper } from './issue-quantity-stepper';
 
 export type IssueProduct={id:string;warehouse_id:number;product_code:string;display_name:string};
 export type IssueCandidate={warehouse_id:number;product_id:string;lot_id:string;lot_number:string;expiry_date:string;location_id:string;location_code:string;balance:number;selectable?:boolean};
 export type OpenGroup={id:string;status:string;created_at:string;line_count:number;done_count:number};
 const purposes=[['Routine','Routine'],['QC','QC'],['Calibration','Calibration'],['Verification/Validation','Verification / Validation'],['Repeat/Troubleshooting','Repeat / Troubleshooting'],['Waste','Waste'],['Other','Other']];
 const date=(x:string)=>{const [y,m,d]=x.split('-');return [d,m,y].join('/');};
-const storageKey=(mode:string)=>'ci-issue-v1-'+mode;
+
 
 /** Multi-item issue and planned warehouse picking share the same editor, never the legacy single-item form. */
-export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGroups,groupPage,groupTotal,groupPageSize}:{mode:'batch'|'prepare';products:IssueProduct[];candidates:IssueCandidate[];warehouses:IssueWarehouse[];openGroups:OpenGroup[];groupPage:number;groupTotal:number;groupPageSize:number;}) {
+export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGroups,groupPage,groupTotal,groupPageSize,userId,initialDraft,draftError,edit}:{userId:string;initialDraft:IssueDraft|null;draftError:boolean;edit:IssueEdit|null;mode:'batch'|'prepare';products:IssueProduct[];candidates:IssueCandidate[];warehouses:IssueWarehouse[];openGroups:OpenGroup[];groupPage:number;groupTotal:number;groupPageSize:number;}) {
  const router=useRouter();
+ const storageKey='ci-issue-v2-'+userId+'-'+mode;
+ const [draftStatus,setDraftStatus]=useState('');
+ const [submitError,setSubmitError]=useState('');
+ const lastDraft=useRef('');
+ const [savingDraft,startSaveDraft]=useTransition();
  const [search,setSearch]=useState('');
  const [chosen,setChosen]=useState('');
  const [choice,setChoice]=useState('');
  const [amount,setAmount]=useState('1');
  const [reason,setReason]=useState('');
- const [lines,setLines]=useState<IssueCartLine[]>([]);
- const [purpose,setPurpose]=useState('Routine');
+ const [lines,setLines]=useState<IssueCartLine[]>(edit?.lines??initialDraft?.lines??[]);
+ const [purpose,setPurpose]=useState(edit?.purpose??initialDraft?.purpose??'Routine');
  const [review,setReview]=useState(false);
  const [editor,setEditor]=useState(false);
  const [busy,startTransition]=useTransition();
  const [message,setMessage]=useState('');
- const [clientKey,setClientKey]=useState('');
+ const [clientKey,setClientKey]=useState(initialDraft?.clientKey??'');
  const [hydrated,setHydrated]=useState(false);
  const [showLists,setShowLists]=useState(true);
  const [deleteTarget,setDeleteTarget]=useState<OpenGroup|null>(null);
@@ -74,27 +80,49 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
         onChange={e=>updateCartLine(line,{override_reason:e.target.value})} aria-invalid={!line.override_reason?.trim()||undefined}/></label>}
    </div>;
  }
+ // Component key scopes the initial load to one user, mode and edit target.
+ const [initialState]=useState(()=>({draft:initialDraft,edit,products}));
  useEffect(()=>{
    let cancelled=false;
-   // Hydrate saved drafts after mount without changing state synchronously during the effect.
    queueMicrotask(()=>{
-    if(cancelled)return;
-    try{
-     const saved=localStorage.getItem(storageKey(mode));
-     if(saved){const data=JSON.parse(saved) as {lines?:IssueCartLine[];purpose?:string;clientKey?:string};
-       if(Array.isArray(data.lines))setLines(data.lines.filter(x=>products.some(p=>p.id===x.product_id)));
-       if(data.purpose)setPurpose(data.purpose);
-       setClientKey(data.clientKey||crypto.randomUUID());
-     } else setClientKey(crypto.randomUUID());
-    }catch{setClientKey(crypto.randomUUID());}
-    setHydrated(true);
+     if(cancelled)return;
+     if(initialState.edit){setClientKey(crypto.randomUUID());setHydrated(true);return;}
+     let local:IssueDraft|null=null;
+     try{const raw=localStorage.getItem(storageKey);if(raw)local=JSON.parse(raw) as IssueDraft;}catch{}
+     const saved=latestIssueDraft(local,initialState.draft);
+     if(saved&&Array.isArray(saved.lines)){
+       const restored=saved.lines.filter(x=>initialState.products.some(p=>p.id===x.product_id));
+       const restoredPurpose=saved.purpose||'Routine';
+       const restoredKey=saved.clientKey||crypto.randomUUID();
+       lastDraft.current=JSON.stringify({lines:restored,purpose:restoredPurpose,clientKey:restoredKey});
+       setLines(restored);setPurpose(restoredPurpose);setClientKey(restoredKey);
+       if(initialState.draft)setDraftStatus('มีฉบับร่างที่บันทึกไว้');
+     }else setClientKey(crypto.randomUUID());
+     setHydrated(true);
    });
    return ()=>{cancelled=true;};
- },[mode,products,candidates]);
+ },[storageKey,initialState]);
  useEffect(()=>{
-   if(!hydrated||!clientKey)return;
-   try{localStorage.setItem(storageKey(mode),JSON.stringify({lines,purpose,clientKey}));}catch{/* storage unavailable; server still validates */}
- },[mode,lines,purpose,clientKey,hydrated]);
+   if(edit||!hydrated||!clientKey)return;
+   const snapshot=JSON.stringify({lines,purpose,clientKey});
+   if(lastDraft.current===snapshot)return;
+   lastDraft.current=snapshot;
+   try{localStorage.setItem(storageKey,JSON.stringify({lines,purpose,clientKey,savedAt:new Date().toISOString()}));}catch{}
+ },[edit,storageKey,lines,purpose,clientKey,hydrated]);
+ function saveDraft(){
+   if(edit||!hydrated||savingDraft||busy)return;
+   const draft={lines,purpose,clientKey,savedAt:new Date().toISOString()};
+   setDraftStatus('');
+   try{localStorage.setItem(storageKey,JSON.stringify(draft));}catch{}
+   startSaveDraft(async()=>{
+     const result=await saveIssueDraft(draft);
+     if(!result.ok){setDraftStatus(result.message);return;}
+     setDraftStatus('บันทึกร่างสำเร็จ · '+new Date(result.savedAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}));
+   });
+ }
+ function jumpToSubmit(){
+   document.getElementById('issue-submit-actions')?.scrollIntoView({behavior:'smooth',block:'center'});
+ }
  function confirmDelete(){
    if(!deleteTarget||deleteBusy)return;
    const id=deleteTarget.id;
@@ -151,23 +179,35 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
    }catch(e){setMessage(e instanceof Error?e.message:'เพิ่มรายการไม่ได้');}
  }
  function submit(){
-   if(!canSubmit||busy)return;
-   setMessage('');
+   if(!canSubmit||busy||savingDraft)return;
+   setMessage('');setSubmitError('');
    startTransition(async()=>{
-    const res=await createIssueGroup({client_key:clientKey,purpose,lines:lines.map(x=>({
+    const input={client_key:clientKey,purpose,lines:lines.map(x=>({
      product_id:x.product_id,lot_id:x.lot_id,location_id:x.location_id,quantity:x.quantity,override_reason:x.override_reason||null
-    }))},mode==='batch');
-    if(!res.ok){setMessage(res.message);return;}
-    try{localStorage.removeItem(storageKey(mode));}catch{}
+    }))};
+    const res=edit?await editIssueGroup(edit.id,edit.updatedAt,input):await createIssueGroup(input,mode==='batch');
+    if(!res.ok){setSubmitError(res.message);return;}
+    if(!edit){try{localStorage.removeItem(storageKey);}catch{}}
     router.push('/issue/groups/'+res.id);
     router.refresh();
    });
  }
- return <div className="grid gap-5">
+ return <div className={'grid gap-5 '+(mode==='prepare'?'pb-24':'')}>
+   {edit&&<div className="notice grid gap-2"><strong>แก้ไขรายการเบิก #{edit.id.slice(0,8).toUpperCase()}</strong>
+    <p className="text-sm">เพิ่ม ลบ หรือแก้จำนวนได้ รายการที่เปลี่ยนจำนวนต้องยืนยันการหยิบใหม่ หากนำรายการที่หยิบแล้วออก ให้นำของกลับเข้าที่เดิม</p>
+    <Link className="button secondary" href={'/issue/groups/'+edit.id}>ยกเลิกการแก้ไข</Link></div>}
+   {mode==='prepare'&&draftError&&!edit&&<p className="error">โหลดฉบับร่างจากฐานข้อมูลไม่สำเร็จ · ตรวจสอบการเชื่อมต่อ</p>}
+   {mode==='prepare'&&<div className="fixed bottom-[4.5rem] left-0 right-0 z-30 border-t border-line bg-white/95 backdrop-blur p-2 sm:px-4">
+    <div className="mx-auto max-w-[1050px] flex items-center gap-2">
+     {!edit&&<button type="button" className="button secondary min-h-12 flex-1" disabled={!hydrated||savingDraft||busy} onClick={saveDraft}><Save size={18} aria-hidden/>{savingDraft?'กำลังบันทึก…':'บันทึกร่าง'}</button>}
+     <button type="button" className="button min-h-12 flex-1" onClick={jumpToSubmit}><ArrowDown size={18} aria-hidden/> ไปส่วน{edit?'บันทึก':'สร้างรายการ'} ({lines.length})</button>
+    </div>
+    {!edit&&draftStatus&&<p role="status" className="text-center text-xs mt-1">{draftStatus}</p>}
+   </div>}
    <section className="surface p-4 sm:p-6 grid gap-3">
      <div className="flex flex-wrap items-center gap-2">
        {mode==='batch'?<ScanLine size={22} aria-hidden/>:<ClipboardList size={22} aria-hidden/>}
-       <h2 className="text-lg font-bold">{mode==='batch'?'สแกนเบิกหลายรายการ':'สร้างรายการเบิกล่วงหน้า'}</h2>
+       <h2 className="text-lg font-bold">{mode==='batch'?'สแกนเบิกหลายรายการ':edit?'แก้ไขรายการเบิก':'สร้างรายการเบิกล่วงหน้า'}</h2>
      </div>
      <p className="muted text-sm">{mode==='batch'?'สแกนและเพิ่มจำนวนทีละรายการ ระบบยังไม่ตัด Stock จนกว่าจะตรวจสรุปและยืนยัน':'ขยายตาราง CHEM หรือ IMMUNO ติ๊ก LOT ที่ต้องการและกรอกจำนวน แล้วสร้าง Checklist สำหรับเดินไปหยิบในคลัง'}</p>
      {mode==='batch'&&!review&&<BarcodeScanner onScan={onScan} continuous />}
@@ -195,8 +235,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
         {selected&&<div className="grid grid-cols-2 gap-2 text-sm"><p>คงเหลือ LOT นี้ <strong>{selected.balance}</strong></p>
          <p className={isFefo?'text-emerald-700':'text-amber-700 font-semibold'}>{isFefo?'✓ แนะนำตาม FEFO':'⚠ ไม่ใช่ LOT FEFO'}</p></div>}
         <label className="field">จำนวนที่จะเบิก
-          <input className="input text-lg" type="number" inputMode="numeric" min={1} step={1} max={selected?.balance}
-           value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+          <IssueQuantityStepper value={amount} max={selected?.balance} onChange={setAmount}/></label>
         {selected&&!isFefo&&<label className="field">เหตุผลที่เลือก LOT อื่น <span className="text-red-700">*</span>
          <textarea className="input min-h-20" value={reason} onChange={e=>setReason(e.target.value)} maxLength={500}
          placeholder="ระบุเหตุผลสั้น ๆ" required/></label>}
@@ -224,18 +263,15 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
         </div>
         <div className="divide-y divide-line">
          {entries.map(line=><div key={line.lot_id+':'+line.location_id}
-            className={'px-3 py-2 flex items-start justify-between gap-3 '+(validationByLine.get(line)?.error?'bg-rose-50':'')}>
+            className={'px-3 py-2 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 '+(validationByLine.get(line)?.error?'bg-rose-50':'')}>
           <div className="min-w-0 text-sm">
            <strong>LOT {line.lot_number}</strong>
            <p className="muted text-xs">EXP {date(line.expiry_date)} · {line.location_code}</p>
            {lineFeedback(line)}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-           {validationByLine.get(line)?.error&&validationByLine.get(line)?.balance!==null?
-             <label className="grid gap-1 text-xs">จำนวนเบิก<input type="number" inputMode="numeric" min={1} step={1}
-              max={validationByLine.get(line)?.balance??undefined} className="input w-20 min-h-11 text-right"
-              value={line.quantity} onChange={e=>updateCartLine(line,{quantity:Number(e.target.value)})}/></label>:
-             <span className="font-bold tabular-nums">{line.quantity} ชิ้น</span>}
+          <div className="flex items-center justify-between gap-2 shrink-0">
+           <IssueQuantityStepper value={line.quantity} max={validationByLine.get(line)?.balance??undefined}
+              onChange={value=>updateCartLine(line,{quantity:Number(value)})}/>
            <button type="button" className="button danger-outline min-h-11 min-w-11 p-2"
              aria-label={'ลบ '+line.product_code+' LOT '+line.lot_number+' จาก '+line.location_code}
              onClick={()=>setLines(old=>old.filter(x=>x!==line))}>
@@ -253,17 +289,17 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
        {!review&&<button type="button" className="button danger-outline px-2" aria-label={'ลบ '+l.product_code}
         onClick={()=>setLines(old=>old.filter(x=>x!==l))}><Trash2 size={18} aria-hidden/></button>}</div>
        {review?<p className="font-bold text-right">{l.quantity} ชิ้น</p>:<label className="flex justify-between gap-3 items-center text-sm">จำนวน
-        <input type="number" className="input max-w-32 text-right" min="1" step="1" max={validationByLine.get(l)?.balance??undefined} value={l.quantity}
-         onChange={e=>setLines(old=>old.map((x,k)=>k===i?{...x,quantity:Number(e.target.value)}:x))}/></label>}
+        <IssueQuantityStepper max={validationByLine.get(l)?.balance??undefined} value={l.quantity}
+         onChange={value=>setLines(old=>old.map((x,k)=>k===i?{...x,quantity:Number(value)}:x))}/></label>}
      </article>)}
      </div>
      <label className="field">วัตถุประสงค์ของรายการ
        <select className="input" value={purpose} onChange={e=>setPurpose(e.target.value)} disabled={review}>
         {purposes.map(([val,name])=><option value={val} key={val}>{name}</option>)}</select></label>
-     <div className="sticky bottom-16 md:bottom-3 z-10 bg-white/95 backdrop-blur rounded-xl border border-line p-3 grid gap-2 shadow-sm">
+     <div id="issue-submit-actions" className="scroll-mb-40 bg-white/95 rounded-xl border border-line p-3 grid gap-2 shadow-sm">
        {mode==='prepare'?
-         <button type="button" disabled={!canSubmit||busy} className="button min-h-12" onClick={submit}>
-           <Check size={18} aria-hidden/> {busy?'กำลังสร้าง Checklist…':'สร้างรายการเบิก / Checklist'}
+         <button type="button" disabled={!canSubmit||busy||savingDraft} className="button min-h-12" onClick={submit}>
+           <Check size={18} aria-hidden/> {busy?'กำลังบันทึก…':edit?'บันทึกการแก้ไข':'สร้างรายการเบิก / Checklist'}
          </button>
        :!review?<button type="button" disabled={!canSubmit} className="button min-h-12" onClick={()=>setReview(true)}>
          <Check size={18} aria-hidden/> ตรวจสอบสรุปรายการเบิก</button>
@@ -273,10 +309,11 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
            {busy?'กำลังบันทึก…':'ยืนยันเบิกออก'}</button></div>}
        <p className="muted text-xs text-center">{mode==='batch'?'ตัด Stock จริงเมื่อกดยืนยันเบิกออกเท่านั้น':'สร้างรายการแล้วยังไม่ตัด Stock · ตัดเมื่อหยิบครบและปิดรายการ'}</p>
        {invalidCount>0&&<p role="alert" className="text-xs text-rose-700 font-semibold text-center">กรุณาแก้ไขรายการที่มีปัญหา {invalidCount} รายการ</p>}
+       {submitError&&<p role="alert" className="text-sm text-rose-700 text-center">{submitError}</p>}
        {lines.length>100&&<p role="alert" className="text-xs text-rose-700 text-center">เลือกได้สูงสุด 100 รายการ</p>}
      </div>
    </section>
-   {mode==='prepare'&&<section className="surface p-4 sm:p-6 grid gap-3">
+   {mode==='prepare'&&!edit&&<section className="surface p-4 sm:p-6 grid gap-3">
      <button type="button" className="flex w-full justify-between items-center text-left" onClick={()=>setShowLists(x=>!x)}
        aria-expanded={showLists}>
        <h2 className="font-bold">รายการเบิกที่ยังไม่ปิด ({groupTotal})</h2><span className="muted">{showLists?'ซ่อน':'แสดง'}</span></button>
@@ -300,6 +337,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
            <span className="ml-2 text-sm muted">{x.status==='picking'?'กำลังหยิบ':'รอหยิบ'}</span>
            <p className="muted text-sm">{x.done_count}/{x.line_count} รายการ · {new Date(x.created_at).toLocaleString('th-TH')}</p>
          </Link>
+         <Link className="button secondary min-h-11 px-2 text-sm" href={'/issue?mode=prepare&edit='+x.id}>แก้ไข</Link>
          <button type="button" className="min-h-11 min-w-11 px-3 rounded-lg danger-outline font-semibold flex items-center gap-2 justify-center"
            aria-label={'ลบรายการเบิก '+x.id.slice(0,8)} onClick={()=>{setDeleteTarget(x);setDeleteError('');}}>
            <Trash2 size={17} aria-hidden/><span className="hidden sm:inline">ลบ</span>

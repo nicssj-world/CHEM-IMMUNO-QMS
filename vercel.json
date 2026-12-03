@@ -11,7 +11,8 @@
       "feat/po-delivery-receiving-20261202": false,
       "fix/po-delivery-admin-upload-20261202": false,
       "fix/destructive-button-style-20261202": false,
-      "feat/delivery-notification-bell-20261202": false
+      "feat/delivery-notification-bell-20261202": false,
+      "feat/issue-drafts-mobile-edit-20261203": false
     }
   }
 }
