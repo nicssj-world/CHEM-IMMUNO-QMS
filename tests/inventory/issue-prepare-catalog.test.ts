@@ -93,6 +93,7 @@ test('small screens do not require the previous wide scrolling table', () => {
  assert.match(markup, /aria-label="ลดจำนวนเบิก"/);
  assert.match(markup, /aria-label="เพิ่มจำนวนเบิก"/);
  assert.match(markup, /type="number" inputMode="numeric"/);
+ assert.match(markup, /class="input ci-issue-quantity /);
 });
 
 
