@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { SearchInput } from './search-input';
-import type { IssueCartLine } from '@/lib/issue-cart';
+import { firstIssueFefoLot, canSelectIssueCandidate, type IssueCartLine } from '@/lib/issue-cart';
 import type { IssueCandidate, IssueProduct } from './issue-group-workbench';
 
 export type IssueWarehouse = { id: number; code: string };
@@ -79,10 +79,8 @@ export function IssuePrepareCatalog({
           a.location_code.localeCompare(b.location_code) ||
           a.location_id.localeCompare(b.location_id));
       }
-      const earliest = lots.find(lot =>
-        lot.locations.some(position =>
-          position.selectable !== false && position.balance > 0 && position.expiry_date >= today));
-      if (earliest) firstFefo.set(product.id, earliest.id);
+      const earliest = firstIssueFefoLot(options,today);
+      if (earliest) firstFefo.set(product.id, earliest.lot_id);
       const group = byWarehouse.get(product.warehouse_id) ?? [];
       group.push({
         product,
@@ -108,8 +106,7 @@ export function IssuePrepareCatalog({
       onChange(lines.filter(line => keyOf(line.lot_id, line.location_id) !== key));
       return;
     }
-    if (candidate.selectable === false || candidate.balance <= 0 ||
-        candidate.expiry_date < today || lines.length >= 100 || selected.has(key)) return;
+    if (!canSelectIssueCandidate(candidate,today) || lines.length >= 100 || selected.has(key)) return;
     onChange([...lines, {
       product_id: product.id,
       product_code: product.product_code,
@@ -231,7 +228,7 @@ export function IssuePrepareCatalog({
                     <div className="grid gap-2">
                       {lot.locations.map(position => {
                         const item = selected.get(keyOf(position.lot_id, position.location_id));
-                        const selectable = position.selectable !== false && position.balance > 0 && !expired;
+                        const selectable = canSelectIssueCandidate(position,today);
                         const invalidQty = Boolean(item && (!Number.isSafeInteger(item.quantity) ||
                           item.quantity < 1 || item.quantity > Number(position.balance)));
                         const needsReason = Boolean(item && !recommended);
