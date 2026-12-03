@@ -50,3 +50,11 @@ export function validateIssueCart(lines:readonly IssueCartLine[],candidates:read
   return {line,balance,needsReason,error};
  });
 }
+
+export type IssueDraft = { lines:IssueCartLine[]; purpose:string; clientKey:string; savedAt:string };
+export type IssueEdit = { id:string; updatedAt:string; lines:IssueCartLine[]; purpose:string };
+export function latestIssueDraft(local:IssueDraft|null,remote:IssueDraft|null):IssueDraft|null {
+ if(!local)return remote;
+ if(!remote)return local;
+ return Date.parse(local.savedAt)>Date.parse(remote.savedAt)?local:remote;
+}
