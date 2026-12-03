@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeIssueLine, matchesPickingQuery, firstIssueFefoLot, validateIssueCart, type IssueCartLine } from '../../src/lib/issue-cart';
+import { mergeIssueLine, matchesPickingQuery, firstIssueFefoLot, validateIssueCart, latestIssueDraft, type IssueCartLine } from '../../src/lib/issue-cart';
 
 const lot:IssueCartLine={
  product_id:'p1',product_code:'CHE-001',product_name:'Cobas Reagent',
@@ -56,4 +56,13 @@ test('stale draft missing, expired or unavailable remains blocked with a specifi
  assert.match(validateIssueCart([lot],[{...lot,selectable:false}],today)[0].error,/ไม่พร้อมเบิก/);
  assert.match(validateIssueCart([{...lot,quantity:0}],[lot],today)[0].error,/จำนวนเต็มบวก/);
  assert.match(validateIssueCart([lot,lot],[lot],today)[1].error,/ซ้ำ/);
+});
+
+test('draft restore chooses the more recent account draft and tolerates missing local data',()=>{
+ const remote={lines:[lot],purpose:'Routine',clientKey:'remote',savedAt:'2026-12-03T07:00:00Z'};
+ const local={...remote,clientKey:'local',savedAt:'2026-12-03T07:01:00Z'};
+ assert.equal(latestIssueDraft(local,remote),local);
+ assert.equal(latestIssueDraft({...local,savedAt:'2026-12-03T06:00:00Z'},remote),remote);
+ assert.equal(latestIssueDraft(null,remote),remote);
+ assert.equal(latestIssueDraft(null,null),null);
 });
