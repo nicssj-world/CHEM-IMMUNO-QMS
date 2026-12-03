@@ -5,7 +5,7 @@ import { PickingChecklist, type PickingLine } from '@/components/picking-checkli
 import { loadIssueResult } from '@/lib/issue-results';
 import { IssueResultPanel } from '@/components/issue-result-panel';
 
-type Group={id:string;status:string;purpose:string;created_at:string};
+type Group={id:string;status:string;purpose:string;created_at:string;updated_at:string};
 type Row={id:string;product_id:string;lot_id:string;location_id:string;quantity:number;picked:boolean};
 export default async function IssueGroupPage({params}:{params:Promise<{id:string}>}) {
  await requireAccess();
@@ -13,7 +13,7 @@ export default async function IssueGroupPage({params}:{params:Promise<{id:string
  if(!/^[0-9a-f-]{36}$/i.test(id))notFound();
  const client=await createClient();
  if(!client)notFound();
- const {data:group,error:groupError}=await client.from('ci_issue_groups').select('id,status,purpose,created_at').eq('id',id).maybeSingle();
+ const {data:group,error:groupError}=await client.from('ci_issue_groups').select('id,status,purpose,created_at,updated_at').eq('id',id).maybeSingle();
  if(groupError||!group)notFound();
  const {data:raw,error}=await client.from('ci_issue_group_lines').select('id,product_id,lot_id,location_id,quantity,picked').eq('group_id',id).limit(100);
  if(error||!raw)throw new Error('ไม่สามารถอ่าน Checklist ได้');
@@ -42,7 +42,7 @@ export default async function IssueGroupPage({params}:{params:Promise<{id:string
  // A closed list shows the balances recorded when its stock was cut; refreshing never issues again.
  const evidence=(group as Group).status==='closed'
   ?await loadIssueResult(client,(tx.data??[]).map(x=>x.transaction_id as string)):{data:null,error:null};
- return <PickingChecklist key={(group as Group).status} id={id} status={(group as Group).status} initialLines={lines}
+ return <PickingChecklist key={(group as Group).updated_at} id={id} status={(group as Group).status} initialLines={lines}
   transactions={tx.data??[]}
   result={evidence.data?<IssueResultPanel result={evidence.data} nextHref="/issue?mode=prepare" doneHref="/"/>:null}/>;
 }
