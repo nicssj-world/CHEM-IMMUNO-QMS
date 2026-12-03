@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAccess, canMutate } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { logUserMessage } from '@/lib/messages';
+import type { IssueDraft } from '@/lib/issue-cart';
 
 export type IssueGroupInputLine = {
   product_id: string; lot_id: string; location_id: string; quantity: number;
@@ -41,6 +42,7 @@ export async function createIssueGroup(input: IssueGroupInput, immediate=false):
   if (!client || !access.warehouses.some(w=>canMutate(w.role))) return {ok:false,message:'ไม่มีสิทธิ์สร้างรายการเบิก'};
   const {data,error}=await client.rpc(immediate?'ci_issue_group_now':'ci_create_issue_group',{p_data:input});
   if (error || typeof data!=='string') return {ok:false,message:logUserMessage('issue-groups',error,'ไม่สามารถบันทึกรายการเบิกได้ โปรดตรวจ Stock อีกครั้ง')};
+  if(!immediate)await client.from('ci_issue_drafts').delete().eq('user_id',access.userId).eq('client_key',input.client_key);
   refreshIssue();
   return {ok:true,id:data};
 }
@@ -81,4 +83,30 @@ export async function deleteIssueGroup(groupId:string):Promise<{ok:true}|{ok:fal
   refreshIssue();
   revalidatePath('/issue/groups/'+groupId);
   return {ok:true};
+}
+
+export async function saveIssueDraft(draft:IssueDraft):Promise<{ok:true;savedAt:string}|{ok:false;message:string}>{
+ const {access,client}=await authenticatedClient();
+ if(!client||!access.warehouses.some(w=>canMutate(w.role)))return {ok:false,message:'ไม่มีสิทธิ์บันทึกร่าง'};
+ if(!draft||!Array.isArray(draft.lines)||draft.lines.length>100||!purposes.has(draft.purpose)||
+    !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(draft.clientKey)||JSON.stringify(draft).length>200000)
+   return {ok:false,message:'ข้อมูลฉบับร่างไม่ถูกต้อง'};
+ const allowed=new Set(access.warehouses.filter(w=>canMutate(w.role)).map(w=>Number(w.id)));
+ if(draft.lines.some(x=>!x||!allowed.has(Number(x.warehouse_id))))return {ok:false,message:'มีรายการที่ไม่มีสิทธิ์เบิก'};
+ const savedAt=new Date().toISOString();
+ const {error}=await client.from('ci_issue_drafts').upsert({user_id:access.userId,client_key:draft.clientKey,
+   payload:{lines:draft.lines,purpose:draft.purpose,clientKey:draft.clientKey,savedAt},saved_at:savedAt});
+ if(error)return {ok:false,message:logUserMessage('issue-draft',error,'บันทึกร่างไม่สำเร็จ กรุณาลองอีกครั้ง')};
+ return {ok:true,savedAt};
+}
+export async function editIssueGroup(id:string,updatedAt:string,input:IssueGroupInput):Promise<IssueGroupResult>{
+ const problem=validate(input);
+ if(problem)return {ok:false,message:problem};
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isFinite(Date.parse(updatedAt)))return {ok:false,message:'ข้อมูลใบเบิกไม่ถูกต้อง'};
+ const {access,client}=await authenticatedClient();
+ if(!client||!access.warehouses.some(w=>canMutate(w.role)))return {ok:false,message:'ไม่มีสิทธิ์แก้ไขรายการเบิก'};
+ const {data,error}=await client.rpc('ci_edit_issue_group',{p_group:id,p_expected:updatedAt,p_data:input});
+ if(error||typeof data!=='string')return {ok:false,message:logUserMessage('issue-edit',error,'แก้ไขรายการไม่สำเร็จ ตรวจสอบสถานะและ Stock ล่าสุด')};
+ refreshIssue();revalidatePath('/issue/groups/'+id);
+ return {ok:true,id:data};
 }
