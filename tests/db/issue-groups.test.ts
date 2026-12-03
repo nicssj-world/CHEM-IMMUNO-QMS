@@ -66,6 +66,24 @@ test('issue group: owner-only deletion, checklist progress, atomic post and immu
   await rpc(OWNER,'ci_set_issue_group_picked',[draft,line,true],['uuid','uuid','boolean']);
   const detail=await asUser(OWNER,c=>c.query('select status from ci_issue_groups where id=$1',[draft]));
   assert.equal(detail.rows[0].status,'picking');
+  const version=async(id:string)=>(await asUser(OWNER,c=>c.query<{version:string}>("select updated_at::text version from ci_issue_groups where id=$1",[id]))).rows[0].version;
+  const v=await version(draft);
+  const editData=data('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',4);
+  const edit=(user:string,ver:string,payload:typeof editData)=>rpc<string>(user,'ci_edit_issue_group',[draft,ver,payload],['uuid','timestamptz','jsonb']);
+  await assert.rejects(edit(OTHER,v,editData),/CI_ISSUE_GROUP_NOT_FOUND/);
+  await assert.rejects(edit(OWNER,v,data('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',11)),/CI_ISSUE_STOCK_CHANGED/);
+  assert.equal(await edit(OWNER,v,data('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2)),draft);
+  const unchanged=await asUser(OWNER,c=>c.query('select id,picked,quantity from ci_issue_group_lines where group_id=$1',[draft]));
+  assert.equal(unchanged.rows[0].id,line);assert.equal(unchanged.rows[0].picked,true);
+  await assert.rejects(edit(OWNER,v,editData),/CI_ISSUE_EDIT_CONFLICT/);
+  assert.equal(await edit(OWNER,await version(draft),editData),draft);
+  const changed=await asUser(OWNER,c=>c.query('select id,picked,quantity from ci_issue_group_lines where group_id=$1',[draft]));
+  assert.equal(changed.rows[0].id,line);assert.equal(changed.rows[0].picked,false);assert.equal(Number(changed.rows[0].quantity),4);
+  const draftKey='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  await asUser(OWNER,c=>c.query("insert into public.ci_issue_drafts(user_id,client_key,payload) values($1,$2,$3::jsonb)",[OWNER,draftKey,JSON.stringify({lines:editData.lines})]));
+  assert.equal((await asUser(OWNER,c=>c.query('select * from public.ci_issue_drafts'))).rowCount,1);
+  assert.equal((await asUser(OTHER,c=>c.query('select * from public.ci_issue_drafts'))).rowCount,0);
+  await assert.rejects(asUser(OTHER,c=>c.query("insert into public.ci_issue_drafts(user_id,client_key,payload) values($1,$2,'{}'::jsonb)",[OWNER,draftKey])),/row-level security/);
   await rpc(OWNER,'ci_delete_issue_group',[draft],['uuid']);
   const afterDelete=await connect();
   try{
@@ -82,6 +100,7 @@ test('issue group: owner-only deletion, checklist progress, atomic post and immu
   assert.equal(await rpc<string>(OWNER,'ci_complete_issue_group',[posted],['uuid']),posted);
   assert.equal(await rpc<string>(OWNER,'ci_complete_issue_group',[posted],['uuid']),posted,'close idempotent');
   await assert.rejects(rpc(OWNER,'ci_delete_issue_group',[posted],['uuid']),/CI_ISSUE_GROUP_ALREADY_POSTED/);
+  await assert.rejects(rpc(OWNER,'ci_edit_issue_group',[posted,await version(posted),data('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',4)],['uuid','timestamptz','jsonb']),/CI_ISSUE_GROUP_FINAL/);
   const done=await connect();
   try{
    assert.equal((await done.query("select sum(quantity_delta)::int n from ci_stock_movement_lines where lot_id=$1",[lot])).rows[0].n,7);
