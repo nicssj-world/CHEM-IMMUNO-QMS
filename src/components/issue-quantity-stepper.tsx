@@ -13,7 +13,7 @@ export function IssueQuantityStepper({id,value,onChange,max,disabled=false,inval
    disabled={disabled||!Number.isFinite(n)||n<=1} onClick={decrement}><Minus size={16} aria-hidden/></button>
   <input id={id} aria-label={label} aria-invalid={invalid||undefined} type="number" inputMode="numeric" min={1} step={1}
    max={limit} disabled={disabled} value={value} onChange={e=>onChange(e.target.value)}
-   className="input min-w-0 w-16 min-h-11 px-1 text-base text-center tabular-nums"/>
+   className="input ci-issue-quantity min-h-11 text-base text-center tabular-nums"/>
   <button type="button" aria-label={'เพิ่ม'+label} className="button secondary !p-0 min-h-11 w-10 shrink-0"
    disabled={disabled||limit<1||n>=limit} onClick={increment}><Plus size={16} aria-hidden/></button>
  </div>;
