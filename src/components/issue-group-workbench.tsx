@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, Check, ClipboardList, Plus, Save, ScanLine, Trash2 } from 'lucide-react';
 import { BarcodeScanner } from './barcode-scanner';
@@ -26,6 +26,8 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
  const router=useRouter();
  const storageKey='ci-issue-v2-'+userId+'-'+mode;
  const [draftStatus,setDraftStatus]=useState('');
+ const [submitError,setSubmitError]=useState('');
+ const lastDraft=useRef('');
  const [savingDraft,startSaveDraft]=useTransition();
  const [search,setSearch]=useState('');
  const [chosen,setChosen]=useState('');
@@ -89,8 +91,11 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
      try{const raw=localStorage.getItem(storageKey);if(raw)local=JSON.parse(raw) as IssueDraft;}catch{}
      const saved=latestIssueDraft(local,initialState.draft);
      if(saved&&Array.isArray(saved.lines)){
-       setLines(saved.lines.filter(x=>initialState.products.some(p=>p.id===x.product_id)));
-       setPurpose(saved.purpose||'Routine');setClientKey(saved.clientKey||crypto.randomUUID());
+       const restored=saved.lines.filter(x=>initialState.products.some(p=>p.id===x.product_id));
+       const restoredPurpose=saved.purpose||'Routine';
+       const restoredKey=saved.clientKey||crypto.randomUUID();
+       lastDraft.current=JSON.stringify({lines:restored,purpose:restoredPurpose,clientKey:restoredKey});
+       setLines(restored);setPurpose(restoredPurpose);setClientKey(restoredKey);
        if(initialState.draft)setDraftStatus('มีฉบับร่างที่บันทึกไว้');
      }else setClientKey(crypto.randomUUID());
      setHydrated(true);
@@ -99,6 +104,9 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
  },[storageKey,initialState]);
  useEffect(()=>{
    if(edit||!hydrated||!clientKey)return;
+   const snapshot=JSON.stringify({lines,purpose,clientKey});
+   if(lastDraft.current===snapshot)return;
+   lastDraft.current=snapshot;
    try{localStorage.setItem(storageKey,JSON.stringify({lines,purpose,clientKey,savedAt:new Date().toISOString()}));}catch{}
  },[edit,storageKey,lines,purpose,clientKey,hydrated]);
  function saveDraft(){
@@ -172,13 +180,13 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
  }
  function submit(){
    if(!canSubmit||busy||savingDraft)return;
-   setMessage('');
+   setMessage('');setSubmitError('');
    startTransition(async()=>{
     const input={client_key:clientKey,purpose,lines:lines.map(x=>({
      product_id:x.product_id,lot_id:x.lot_id,location_id:x.location_id,quantity:x.quantity,override_reason:x.override_reason||null
     }))};
     const res=edit?await editIssueGroup(edit.id,edit.updatedAt,input):await createIssueGroup(input,mode==='batch');
-    if(!res.ok){setMessage(res.message);return;}
+    if(!res.ok){setSubmitError(res.message);return;}
     if(!edit){try{localStorage.removeItem(storageKey);}catch{}}
     router.push('/issue/groups/'+res.id);
     router.refresh();
@@ -255,13 +263,13 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
         </div>
         <div className="divide-y divide-line">
          {entries.map(line=><div key={line.lot_id+':'+line.location_id}
-            className={'px-3 py-2 flex items-start justify-between gap-3 '+(validationByLine.get(line)?.error?'bg-rose-50':'')}>
+            className={'px-3 py-2 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 '+(validationByLine.get(line)?.error?'bg-rose-50':'')}>
           <div className="min-w-0 text-sm">
            <strong>LOT {line.lot_number}</strong>
            <p className="muted text-xs">EXP {date(line.expiry_date)} · {line.location_code}</p>
            {lineFeedback(line)}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 shrink-0">
            <IssueQuantityStepper value={line.quantity} max={validationByLine.get(line)?.balance??undefined}
               onChange={value=>updateCartLine(line,{quantity:Number(value)})}/>
            <button type="button" className="button danger-outline min-h-11 min-w-11 p-2"
@@ -301,6 +309,7 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
            {busy?'กำลังบันทึก…':'ยืนยันเบิกออก'}</button></div>}
        <p className="muted text-xs text-center">{mode==='batch'?'ตัด Stock จริงเมื่อกดยืนยันเบิกออกเท่านั้น':'สร้างรายการแล้วยังไม่ตัด Stock · ตัดเมื่อหยิบครบและปิดรายการ'}</p>
        {invalidCount>0&&<p role="alert" className="text-xs text-rose-700 font-semibold text-center">กรุณาแก้ไขรายการที่มีปัญหา {invalidCount} รายการ</p>}
+       {submitError&&<p role="alert" className="text-sm text-rose-700 text-center">{submitError}</p>}
        {lines.length>100&&<p role="alert" className="text-xs text-rose-700 text-center">เลือกได้สูงสุด 100 รายการ</p>}
      </div>
    </section>
