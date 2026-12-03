@@ -369,3 +369,28 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .button.ci-issue-toolbar-action svg {
   flex-shrink: 0;
 }
+
+/* Keep the location, remaining balance and quantity controls on one compact row.
+   Only wrap the stepper when the actual card is too narrow (not viewport alone). */
+.ci-issue-location-row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0,1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 6px;
+}
+.ci-issue-location-info {
+  overflow-wrap: anywhere;
+}
+.ci-issue-location-quantity {
+  justify-self: end;
+}
+@media (max-width: 359px) {
+  .ci-issue-location-row {
+    grid-template-columns: 1.25rem minmax(0,1fr);
+  }
+  .ci-issue-location-quantity {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
