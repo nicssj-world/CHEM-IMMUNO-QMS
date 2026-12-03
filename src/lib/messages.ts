@@ -1,5 +1,6 @@
 // Database functions raise CI_* codes and Postgres/PostgREST raise English text; neither should reach a lab user as-is.
 const codeMessages: Record<string, string> = {
+  CI_ISSUE_EDIT_CONFLICT: 'รายการนี้ถูกแก้ไขหรือมีการหยิบแล้วในอีกหน้าจอ · เปิดใหม่ก่อนแก้ไข',
   CI_ACCESS_DENIED: 'คุณไม่มีสิทธิ์ทำรายการนี้ในคลังนี้',
   CI_ACTIVE_USER_NEEDS_WAREHOUSE: 'ผู้ใช้ที่เปิดใช้งานต้องมีสิทธิ์อย่างน้อยหนึ่งคลัง',
   CI_ADJUSTMENT_NEW_LOT_MUST_INCREASE: 'LOT ใหม่เริ่มยอดได้ด้วยการปรับเพิ่ม (+) เท่านั้น',
