@@ -198,9 +198,9 @@ export function IssueGroupWorkbench({mode,products,candidates,warehouses,openGro
     <Link className="button secondary" href={'/issue/groups/'+edit.id}>ยกเลิกการแก้ไข</Link></div>}
    {mode==='prepare'&&draftError&&!edit&&<p className="error">โหลดฉบับร่างจากฐานข้อมูลไม่สำเร็จ · ตรวจสอบการเชื่อมต่อ</p>}
    {mode==='prepare'&&<div className="fixed bottom-[4.5rem] left-0 right-0 z-30 border-t border-line bg-white/95 backdrop-blur p-2 sm:px-4">
-    <div className="mx-auto max-w-[1050px] flex items-center gap-2">
-     {!edit&&<button type="button" className="button secondary min-h-12 flex-1" disabled={!hydrated||savingDraft||busy} onClick={saveDraft}><Save size={18} aria-hidden/>{savingDraft?'กำลังบันทึก…':'บันทึกร่าง'}</button>}
-     <button type="button" className="button min-h-12 flex-1" onClick={jumpToSubmit}><ArrowDown size={18} aria-hidden/> ไปส่วน{edit?'บันทึก':'สร้างรายการ'} ({lines.length})</button>
+    <div className={'mx-auto max-w-[1050px] grid gap-2 '+(edit?'grid-cols-1':'grid-cols-2')}>
+     {!edit&&<button type="button" className="button secondary ci-issue-toolbar-action" disabled={!hydrated||savingDraft||busy} onClick={saveDraft}><Save size={18} aria-hidden/>{savingDraft?'กำลังบันทึก…':'บันทึกร่าง'}</button>}
+     <button type="button" className="button ci-issue-toolbar-action" onClick={jumpToSubmit}><ArrowDown size={18} aria-hidden/>{edit?'บันทึกการแก้ไข':'สร้างใบเบิก'}</button>
     </div>
     {!edit&&draftStatus&&<p role="status" className="text-center text-xs mt-1">{draftStatus}</p>}
    </div>}
