@@ -236,23 +236,19 @@ export function IssuePrepareCatalog({
                         const baseId = 'issue-' + position.lot_id + '-' + position.location_id;
                         return <div key={position.location_id} className={'rounded-lg border px-2.5 py-2.5 sm:px-3 ' +
                           (item ? 'bg-white border-teal-300' : 'bg-white border-line')}>
-                          <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] sm:grid-cols-[1.5rem_minmax(0,1fr)_5.5rem_auto] items-center gap-x-3 gap-y-2.5">
+                          <div className="ci-issue-location-row">
                             <input type="checkbox" id={baseId} className="w-5 h-5 accent-teal-700"
                               aria-label={'เลือก ' + product.product_code + ' LOT ' + lot.number + ' ตำแหน่ง ' + position.location_code}
                               checked={Boolean(item)} disabled={!selectable && !item}
                               onChange={event => toggle(product, position, event.target.checked)} />
-                            <label htmlFor={baseId} className="min-w-0 text-sm cursor-pointer">
+                            <label htmlFor={baseId} className="ci-issue-location-info min-w-0 text-sm cursor-pointer">
                               <span className="inline-flex max-w-full items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 break-all">
                                 <span className="sr-only">ตำแหน่งจัดเก็บ </span>{position.location_code}
                               </span>
-                              <span className="block text-xs muted mt-1 sm:hidden">คงเหลือ {formatQuantity(Number(position.balance))}</span>
+                              <span className="block text-xs muted mt-1">คงเหลือ {formatQuantity(Number(position.balance))}</span>
                             </label>
-                            <div className="hidden sm:block text-right text-sm tabular-nums">
-                              <span className="block muted text-xs">คงเหลือ</span>
-                              <strong>{formatQuantity(Number(position.balance))}</strong>
-                            </div>
-                            <div className="col-start-2 row-start-2 sm:col-start-4 sm:row-start-1 min-w-0">
-                              <label htmlFor={baseId + '-quantity'} className="block text-xs text-slate-600 mb-1">จำนวนเบิก</label>
+                            <div className="ci-issue-location-quantity min-w-0">
+                              <label htmlFor={baseId + '-quantity'} className="block text-xs text-slate-600 mb-1 text-center">จำนวนเบิก</label>
                               <IssueQuantityStepper id={baseId+'-quantity'} max={Number(position.balance)}
                                 invalid={invalidQty} disabled={!item} value={item?.quantity??''}
                                 onChange={value=>updateLine(position,{quantity:Number(value)})}/>
