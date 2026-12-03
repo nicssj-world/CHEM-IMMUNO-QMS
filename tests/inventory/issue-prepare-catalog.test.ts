@@ -88,7 +88,11 @@ test('small screens do not require the previous wide scrolling table', () => {
  const markup = render();
  assert.doesNotMatch(markup, /min-w-\[780px\]/);
  assert.doesNotMatch(markup, /overflow-x-auto/);
- assert.match(markup, /grid-cols-\[1\.5rem_minmax\(0,1fr\)_auto\]/);
+ assert.match(markup, /grid-cols-\[1\.5rem_minmax\(0,1fr\)\]/);
+ assert.match(markup, /col-start-2 row-start-2/);
+ assert.match(markup, /aria-label="ลดจำนวนเบิก"/);
+ assert.match(markup, /aria-label="เพิ่มจำนวนเบิก"/);
+ assert.match(markup, /type="number" inputMode="numeric"/);
 });
 
 
