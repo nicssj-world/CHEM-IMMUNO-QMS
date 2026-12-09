@@ -1,0 +1,11 @@
+Local stock-count browser verification
+
+Command: npx playwright test tests/e2e/zero-stock-count.spec.ts
+Runtime: Next.js, Chrome, Supabase Auth v2.199.0, PostgREST 16.6, PostgreSQL 17.11, loopback only.
+Fixtures: synthetic users, products, storage location, vendor, and invoices. Supabase Storage was outside this test.
+
+Verified protected return path and password login, mobile zero-stock rows, zero save/undo/resave, found LOT validation and two saved LOTs, persistence after reload, supervisor approval, two successive receipt-driven recounts, and final ledger balances.
+
+Running 1 test using 1 worker
+  ok 1 tests\e2e\zero-stock-count.spec.ts:12:5 › zero-stock product checks persist and a supervisor reconciles found LOTs (26.3s)
+  1 passed (27.6s)

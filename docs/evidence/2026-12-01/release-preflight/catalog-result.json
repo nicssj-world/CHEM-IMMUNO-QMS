@@ -1,0 +1,1602 @@
+{
+  "project": "nivlnbaveanoawfbrmzz",
+  "base_and_production_sha": "ce8737f69763ba7f7143bf64bb68ffe1b6c89b9e",
+  "counts": {
+    "ledger": 33,
+    "tables": 73,
+    "columns": 770,
+    "policies": 63,
+    "triggers": 55,
+    "functions": 312,
+    "constraints": 505
+  },
+  "definition_differences": [],
+  "columns_constraints_policies_triggers_differences": {
+    "columns": 0,
+    "constraints": 0,
+    "policies": 0,
+    "triggers": 0
+  },
+  "rls_differences": [],
+  "table_grant_differences": [
+    {
+      "key": "ci_attachments",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_attachments",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_attachments",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_audit_logs",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_audit_logs",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_audit_logs",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_audit_logs_id_seq",
+      "repo": {
+        "acl": "{postgres=rwU/postgres}",
+        "key": "ci_audit_logs_id_seq",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=rwU/postgres,service_role=rwU/postgres}",
+        "key": "ci_audit_logs_id_seq",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_environment_effective_readings",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_environment_effective_readings",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_environment_effective_readings",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_environment_excursions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_environment_excursions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_environment_excursions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_environment_readings",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_environment_readings",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_environment_readings",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_fefo_candidates",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_fefo_candidates",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_fefo_candidates",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_identifier_mapping_requests",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_identifier_mapping_requests",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_identifier_mapping_requests",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_import_batches",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_batches",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_batches",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_import_review_items",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_review_items",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_review_items",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_import_review_resolutions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_review_resolutions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_review_resolutions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_import_rows",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_rows",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_import_rows",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_incremental_product_import_audit",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_incremental_product_import_audit",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_incremental_product_import_audit",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_incremental_product_import_audit_id_seq",
+      "repo": {
+        "acl": null,
+        "key": "ci_incremental_product_import_audit_id_seq",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+        "key": "ci_incremental_product_import_audit_id_seq",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_incremental_product_import_batches",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_incremental_product_import_batches",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_incremental_product_import_batches",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_incremental_product_import_rows",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_incremental_product_import_rows",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_incremental_product_import_rows",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_invoice_line_progress",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_invoice_line_progress",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_invoice_line_progress",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_invoice_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_invoice_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_invoice_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_invoices",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_invoices",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_invoices",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_issue_balance_results",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_balance_results",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_balance_results",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_issue_balance_results_sequence_seq",
+      "repo": {
+        "acl": null,
+        "key": "ci_issue_balance_results_sequence_seq",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+        "key": "ci_issue_balance_results_sequence_seq",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_issue_group_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_group_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_group_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_issue_group_transactions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_group_transactions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_group_transactions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_issue_groups",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_groups",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_issue_groups",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_location_env_configs",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_location_env_configs",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_location_env_configs",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_location_warehouses",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres}",
+        "key": "ci_location_warehouses",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_location_warehouses",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_locations",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_locations",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_locations",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_morning_talk_actions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talk_actions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talk_actions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_morning_talk_attendees",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talk_attendees",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talk_attendees",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_morning_talk_checklist_items",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talk_checklist_items",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talk_checklist_items",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_morning_talks",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talks",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_morning_talks",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_platforms",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_platforms",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_platforms",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_product_code_counters",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_code_counters",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_code_counters",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_product_identifiers",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_identifiers",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_identifiers",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_product_platforms",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_platforms",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_platforms",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_product_relations",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_relations",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_product_relations",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_products",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_products",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_products",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_purchase_order_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_order_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_order_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_purchase_order_template_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_order_template_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_order_template_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_purchase_order_templates",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_order_templates",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_order_templates",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_purchase_orders",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_orders",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_purchase_orders",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_receipt_assessment_revisions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipt_assessment_revisions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_receipt_assessment_revisions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_receipt_assessments",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipt_assessments",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipt_assessments",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_receipt_event_numbers",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipt_event_numbers",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_receipt_event_numbers",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_receipt_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipt_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipt_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_receipts",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipts",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receipts",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_receive_wizard_drafts",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_receive_wizard_drafts",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_receive_wizard_drafts",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_reorder_settings",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_reorder_settings",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_reorder_settings",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_reorder_status",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_reorder_status",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_reorder_status",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_scan_events",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_scan_events",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_scan_events",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_stock_balances",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_balances",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_stock_balances",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_stock_count_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_count_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_count_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_stock_count_progress",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_count_progress",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_stock_count_progress",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_stock_counts",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_counts",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_counts",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_stock_lots",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_lots",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_lots",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_stock_movement_lines",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_movement_lines",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_movement_lines",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_stock_transactions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_transactions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_stock_transactions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_unified_stock_counts",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_unified_stock_counts",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_unified_stock_counts",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_unified_vendor_reports",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_unified_vendor_reports",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_unified_vendor_reports",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_user_access",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_user_access",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_user_access",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_user_profiles",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_user_profiles",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_user_profiles",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_user_signatures",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_user_signatures",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_user_signatures",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_annual_evaluation_revisions",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_annual_evaluation_revisions",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_annual_evaluation_revisions",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_annual_evaluations",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_annual_evaluations",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_annual_evaluations",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_evaluation_policies",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_evaluation_policies",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_evaluation_policies",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_evaluation_policy_criteria",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_evaluation_policy_criteria",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_evaluation_policy_criteria",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_evaluation_settings",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_evaluation_settings",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_evaluation_settings",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_evaluations",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_evaluations",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_evaluations",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_issue_attachments",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_issue_attachments",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_issue_attachments",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_issues",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_issues",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_issues",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_vendor_metrics",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendor_metrics",
+        "rls": false
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "key": "ci_vendor_metrics",
+        "rls": false
+      }
+    },
+    {
+      "key": "ci_vendors",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendors",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_vendors",
+        "rls": true
+      }
+    },
+    {
+      "key": "ci_warehouses",
+      "repo": {
+        "acl": "{postgres=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_warehouses",
+        "rls": true
+      },
+      "production": {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "key": "ci_warehouses",
+        "rls": true
+      }
+    }
+  ],
+  "function_grant_differences": [
+    {
+      "key": "ci_private.ci_adjust_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_apply_import_batch(p_batch_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_approve_stock_count(p_count_id uuid, p_reason text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_confirm_receipt(p_invoice_id uuid, p_lines jsonb, p_idempotency_key text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_confirm_receipt_assessed(p_invoice_id uuid, p_lines jsonb, p_idempotency_key text, p_assessment jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_create_invoice(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_create_location(p_warehouse_id smallint, p_code text, p_name text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_create_product(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_create_stock_count(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_decide_identifier_mapping(p_id uuid, p_approve boolean, p_reason text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_delete_invoice_attachment(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_delete_product(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_delete_product_identifier(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_delete_product_platform(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_delete_product_relation(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_dispose_expired_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_issue_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_propose_identifier_mapping(p_product_id uuid, p_kind text, p_value text, p_raw text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_provision_user(p_ephis_id text, p_display_name text, p_role text, p_warehouse_ids smallint[], p_active boolean)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_record_scan(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_register_invoice_attachment(p_invoice_id uuid, p_warehouse_id smallint, p_type text, p_mime text, p_size bigint)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_resolve_import_review(p_item_id uuid, p_resolution text, p_note text, p_resolution_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_reverse_transaction(p_source_id uuid, p_reason text, p_idempotency_key text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_save_product_identifier(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_save_product_platform(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_save_product_relation(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_save_receipt_assessment(p_receipt_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_save_reorder_settings(p_product_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_set_stock_count_line(p_line_id uuid, p_physical_quantity numeric)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_stage_import_batch(p_payload jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_transfer_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_update_product(p_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "ci_private.ci_upsert_user_access(p_user_id uuid, p_ephis_id text, p_warehouse_id smallint, p_role text, p_active boolean)",
+      "repo": "{postgres=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_amend_invoice(p_id uuid, p_header jsonb, p_lines jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_apply_import_batch(p_batch_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_approve_stock_count(p_count_id uuid, p_reason text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_approve_unified_stock_count(p_batch_id uuid, p_reason text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_can_seller_confirm_purchase_order(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_cancel_issue_group(p_group uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_cancel_purchase_order(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_complete_issue_group(p_group uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_confirm_purchase_order_as_seller(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_confirm_receipt(p_invoice_id uuid, p_lines jsonb, p_idempotency_key text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_confirm_receipt_assessed(p_invoice_id uuid, p_lines jsonb, p_idempotency_key text, p_assessment jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_invoice(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_issue_group(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_location(p_warehouse_id smallint, p_code text, p_name text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_product(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_receive_draft(p_vendor uuid, p_number text, p_date date, p_po text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_stock_count(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_stock_count_round(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_unified_stock_count(p_note text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_create_unified_vendor_report(p_vendor uuid, p_fy integer)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_decide_identifier_mapping(p_id uuid, p_approve boolean, p_reason text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_invoice_attachment(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_issue_group(p_group uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_product(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_product_identifier(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_product_platform(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_product_relation(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_purchase_order_draft(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_purchase_order_template(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_delete_stock_count_rounds(p_round_ids uuid[])",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_dispose_expired_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_finalize_receive_draft(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_finalize_stock_count_round(p_round_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_finalize_unified_vendor_report(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_issue_group_now(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_issue_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_monthly_inventory_report(p_warehouse_id smallint, p_month date)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_propose_identifier_mapping(p_product_id uuid, p_kind text, p_value text, p_raw text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_provision_user(p_ephis_id text, p_display_name text, p_role text, p_warehouse_ids smallint[], p_active boolean)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_purchase_order_metrics(p_product_ids uuid[])",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_record_scan(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_refresh_unified_vendor_report(p_id uuid)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_register_invoice_attachment(p_invoice_id uuid, p_warehouse_id smallint, p_type text, p_mime text, p_size bigint)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_resolve_import_review(p_item_id uuid, p_resolution text, p_note text, p_resolution_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_reverse_transaction(p_source_id uuid, p_reason text, p_idempotency_key text)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_product_identifier(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_product_platform(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_product_relation(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_purchase_order(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_purchase_order_template(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_receipt_assessment(p_receipt_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_receive_draft(p_id uuid, p_header jsonb, p_lines jsonb, p_assessment jsonb, p_step smallint)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_reorder_settings(p_product_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_save_unified_vendor_report(p_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_search_inventory(p_warehouse_id smallint, p_query text, p_type text, p_platform_id uuid, p_stock_status text, p_expiry text, p_limit integer, p_offset integer)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_search_stock(p_warehouse_id smallint, p_query text, p_limit integer, p_offset integer)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_set_issue_group_picked(p_group uuid, p_line uuid, p_picked boolean)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_set_po_confirmation_permission(p_ephis_id text, p_enabled boolean)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "key": "public.ci_set_stock_count_line(p_line_id uuid, p_physical_quantity numeric)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_set_stock_count_line_state(p_count_id uuid, p_line_id uuid, p_counted boolean, p_physical_quantity numeric)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_stage_import_batch(p_payload jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_transfer_stock(p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_update_product(p_id uuid, p_data jsonb)",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_upsert_user_access(p_user_id uuid, p_ephis_id text, p_warehouse_id smallint, p_role text, p_active boolean)",
+      "repo": "{postgres=X/postgres}",
+      "production": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "key": "public.ci_visible_transaction_actors(p_transaction_ids uuid[])",
+      "repo": "{postgres=X/postgres,authenticated=X/postgres}",
+      "production": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
+  ],
+  "production_ledger": [
+    {
+      "name": "ci_phase1_schema",
+      "version": "202609230001"
+    },
+    {
+      "name": "ci_phase1_rpcs",
+      "version": "202609230002"
+    },
+    {
+      "name": "ci_phase1_import",
+      "version": "202609230003"
+    },
+    {
+      "name": "ci_phase1_correctness",
+      "version": "20260923105045"
+    },
+    {
+      "name": "ci_owner_approved_product_resolutions",
+      "version": "20260923122232"
+    },
+    {
+      "name": "ci_ephis_auth_provisioning",
+      "version": "20260923133013"
+    },
+    {
+      "name": "ci_phase2_receiving_control",
+      "version": "20260923200124"
+    },
+    {
+      "name": "ci_phase3_reporting_search",
+      "version": "20260923204054"
+    },
+    {
+      "name": "ci_private_rpc_dispatchers",
+      "version": "20260924133953"
+    },
+    {
+      "name": "ci_receipt_assessment_reasons",
+      "version": "20260925090000"
+    },
+    {
+      "name": "ci_vendor_master",
+      "version": "20260925100000"
+    },
+    {
+      "name": "ci_vendor_issues_receipt_events",
+      "version": "20260925110000"
+    },
+    {
+      "name": "ci_vendor_evaluation_policy",
+      "version": "20260925120000"
+    },
+    {
+      "name": "ci_vendor_annual_evaluation",
+      "version": "20260925130000"
+    },
+    {
+      "name": "ci_vendor_performance_rpc",
+      "version": "20260925131000"
+    },
+    {
+      "name": "ci_vendor_policy_labcbh_values",
+      "version": "20260925140000"
+    },
+    {
+      "name": "ci_location_master",
+      "version": "20260926150000"
+    },
+    {
+      "name": "ci_morning_talk",
+      "version": "20260927100000"
+    },
+    {
+      "name": "ci_environment_monitoring",
+      "version": "20260927110000"
+    },
+    {
+      "name": "ci_environment_excursion_completion",
+      "version": "20260927130000"
+    },
+    {
+      "name": "ci_product_default_location",
+      "version": "20260927140000"
+    },
+    {
+      "name": "ci_shared_location_master",
+      "version": "20261009052520"
+    },
+    {
+      "name": "ci_reuse_cancelled_invoice_number",
+      "version": "20261009054143"
+    },
+    {
+      "name": "ci_unified_stock_counts",
+      "version": "20261009081136"
+    },
+    {
+      "name": "ci_unified_vendor_annual_reports",
+      "version": "20261009084248"
+    },
+    {
+      "name": "ci_receive_wizard_drafts",
+      "version": "20261009102713"
+    },
+    {
+      "name": "ci_visible_transaction_actors",
+      "version": "20261015045954"
+    },
+    {
+      "name": "ci_visible_transaction_actors_privileges",
+      "version": "20261015050016"
+    },
+    {
+      "name": "ci_p0_stock_requirement_rop",
+      "version": "20261015053603"
+    },
+    {
+      "name": "ci_issue_picklists_invoice_additions",
+      "version": "20261022085351"
+    },
+    {
+      "name": "ci_delete_unposted_issue_groups",
+      "version": "20261022091650"
+    },
+    {
+      "name": "ci_issue_groups_shared_locations",
+      "version": "20261029065717"
+    },
+    {
+      "name": "ci_po_seller_confirmation",
+      "version": "20261127025824"
+    }
+  ],
+  "migration_sha256": {
+    "20261201100000_ci_zero_stock_product_checks.sql": "72233ebb568d759364a0df44342b629b2d27af7372ac2d6ecbb92f664364a3ef",
+    "20261201110000_ci_po_signature_snapshot.sql": "371bf8059a683fb0507a95e288244c1f970931b80c5a0fa8383400b761fbe57c"
+  }
+}

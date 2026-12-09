@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "feat/zero-count-po-exports-20261201": false,
+      "fix/po-seller-signature-20261201": false,
+      "fix/po-admin-revision-access-20261202": false,
+      "feat/po-delivery-excel-20261202": false,
+      "fix/consistent-workspace-width-20261202": false,
+      "fix/complete-reagent-search-20261202": false,
+      "feat/po-delivery-receiving-20261202": false,
+      "fix/po-delivery-admin-upload-20261202": false,
+      "fix/destructive-button-style-20261202": false,
+      "feat/delivery-notification-bell-20261202": false,
+      "feat/issue-drafts-mobile-edit-20261203": false,
+      "fix/compact-issue-mobile-controls-20261203": false
+    }
+  }
+}
