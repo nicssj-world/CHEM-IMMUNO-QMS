@@ -93,8 +93,10 @@ async function importExcel(
   const parsed = parseSupplierBillTable(table);
   if (!parsed.ok) return parsed;
   const bill = parsed.bill;
-  if(source && (bill.poNumber && bill.poNumber.trim().toLowerCase()!==source.poNumber.trim().toLowerCase() || bill.rows.some(row=>row.customerPo.trim().toLowerCase()==='consignment')))
-    return {ok:false,message:'เลข Customer PO ในไฟล์ไม่ตรงกับ '+source.poNumber+' กรุณาตรวจสอบไฟล์กับผู้แทนขายก่อนรับเข้า'};
+  // Customer PO is the supplier's reference, not the internal purchase order number.
+  // The selected order and stored attachment identify the order; do not compare these numbers.
+  if(source && bill.rows.some(row=>row.customerPo.trim().toLowerCase()==='consignment'))
+    return {ok:false,message:'ใบส่งของ Consignment ไม่สามารถรับเข้าจากใบสั่งซื้อได้'};
   const { data: alreadyReceived, error: duplicateError } = await client.from('ci_invoices')
     .select('id').eq('vendor_id', vendorId).eq('invoice_number', bill.invoiceNumber)
     .neq('status', 'cancelled').limit(1).maybeSingle();
